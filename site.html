@@ -414,6 +414,23 @@
 .m3d-btn[hidden]{display:none}.m3d-wrap{margin:0 0 1.2rem}.m3d-load,.m3d-tip{text-align:center;font-size:.85rem;opacity:.7;margin:.4rem 0}
 .m3d-ar{position:absolute;bottom:12px;left:50%;transform:translateX(-50%);border:0;background:#fff;color:#222;font:700 .95rem inherit;font-family:inherit;padding:.6rem 1rem;border-radius:999px;box-shadow:0 3px 12px rgba(0,0,0,.2)}
 .m3d-moves{display:flex;gap:.5rem;justify-content:center;margin-top:.6rem;flex-wrap:wrap}.m3d-moves button{border:2px solid #ddd;background:#fff;border-radius:999px;padding:.45rem .9rem;font:600 .9rem inherit;font-family:inherit;cursor:pointer}
+  .launch-media { display:grid; grid-template-columns: 1fr; gap:14px; margin:14px auto 18px; max-width:520px; }
+  .launch-media video { width:100%; max-width:300px; aspect-ratio:9/16; border-radius:16px; background:#111; justify-self:center; box-shadow:0 8px 22px rgba(0,0,0,.25); }
+  .theme-box { background:rgba(255,255,255,.12); border-radius:14px; padding:12px 14px; text-align:center; }
+  .theme-box b { display:block; margin-bottom:6px; }
+  .theme-box audio { width:100%; }
+  .gal-row { display:flex; gap:14px; overflow-x:auto; scroll-snap-type:x mandatory; padding:16px 2px 12px; -webkit-overflow-scrolling:touch; }
+  .gal { flex:0 0 auto; width:76vw; max-width:320px; scroll-snap-align:start; background:#fff; border-radius:18px; border:3px solid var(--tc); box-shadow:0 6px 18px rgba(0,0,0,.12); overflow:hidden; }
+  .gal-head { display:flex; align-items:center; gap:10px; padding:10px 12px; background:var(--tt); }
+  .gal-head .gl { width:38px; height:38px; border-radius:50%; background:var(--tc); color:#fff; display:grid; place-items:center; font-weight:800; font-size:1.2rem; }
+  .gal-head b { font-size:1rem; } .gal-head small { display:block; opacity:.7; }
+  .gal-view { height:340px; display:grid; place-items:center; background:#fafafa; position:relative; }
+  .gal-view img { max-width:92%; max-height:320px; object-fit:contain; }
+  .gal-view model-viewer { width:100%; height:340px; background:radial-gradient(circle at 50% 40%, #fff, #e9eef7); }
+  .gal-tabs { display:flex; border-top:1px solid #eee; }
+  .gal-tabs button { flex:1; padding:10px 4px; border:0; background:#fff; font-weight:700; font-size:.85rem; cursor:pointer; color:#555; }
+  .gal-tabs button.on { background:var(--tc); color:#fff; }
+  .gal-tabs button:disabled { opacity:.35; cursor:default; }
 </style>
 </head>
 <body>
@@ -436,7 +453,8 @@
   </div>
   <div class="mobile-menu" id="mobileMenu">
     <a href="#books">Books</a>
-    <a href="#roster">Meet the AZoomals</a>
+    <a href="#gallery">Meet the AZoomals</a>
+    <a href="#roster">All 26</a>
     <a href="#videos">Hear them talk</a>
     <a href="#teams">Teams</a>
     <a href="#join">Shop</a>
@@ -515,6 +533,13 @@
   <div class="more-row"><button class="cta cta-alt" id="rosterMore">Show all 26</button></div>
 </section>
 
+<section id="gallery">
+  <p class="sec-eyebrow mono">From sketch to 3D</p>
+  <h2 class="sec-title display">Meet the AZoomals</h2>
+  <p class="notify-sub">Every AZoomal starts as a pencil sketch, gets painted by hand, then comes to life in 3D. Tap the tabs to see each step. Swipe for more.</p>
+  <div class="gal-row" id="galRow"></div>
+</section>
+
 <section id="videos">
   <p class="sec-eyebrow mono">Hear them talk</p>
   <h2 class="sec-title display">The AZoomals speak!</h2>
@@ -549,6 +574,10 @@
   <div class="join-box">
     <p class="sec-eyebrow mono">Launch list · shop opens with Book 1</p>
     <h2 class="sec-title display">Be first in New Rainbow Land</h2>
+    <div class="launch-media">
+      <video controls playsinline preload="none" poster="/media/azoomals-trailer.jpg" src="/media/azoomals-trailer.mp4" aria-label="AZoomals trailer"></video>
+      <div class="theme-box"><b>🎸 The AZoomals theme song</b><audio controls preload="none" src="/media/azoomals-theme.mp3"></audio></div>
+    </div>
     <div id="notifyDefault">
       <p class="notify-sub">Join for launch days and early-bird offers, and tick what you'd like from the shop so we know what to make first. Only AZoomals news; leave any time.</p>
       <!-- Sign-ups are saved by /api/join; see them at /api/signups?pin=YOUR-PIN -->
@@ -1211,6 +1240,24 @@ mobileMenu.querySelectorAll("a").forEach(link => {
 
 </script>
 <script>
+
+/* sketch -> painting -> 3D gallery */
+(function(){
+  const row = document.getElementById("galRow"); if (!row) return;
+  const SK = "ABCDEFGHIJKLMOPQRSTUVWX";
+  const list = BEASTS.filter(b => b.l !== "N" && (SK.includes(b.l) || ART[b.l] || MODEL3D.includes(b.l)));
+  row.innerHTML = list.map(b => { const t = TEAMS[b.team] || TEAMS.Vowels;
+    const has = {s: SK.includes(b.l), p: !!ART[b.l], m: MODEL3D.includes(b.l)}; const first = has.s ? "s" : has.p ? "p" : "m";
+    return `<article class="gal" style="--tc:${t.color};--tt:${t.tint}" data-l="${b.l}"><div class="gal-head"><span class="gl">${b.l}</span><div><b>${b.name}</b><small>${t.name}</small></div></div>
+      <div class="gal-view" data-cur="${first}"></div>
+      <div class="gal-tabs"><button data-s="s" ${has.s ? "" : "disabled"}>✏️ Sketch</button><button data-s="p" ${has.p ? "" : "disabled"}>🎨 Painted</button><button data-s="m" ${has.m ? "" : "disabled"}>✨ 3D</button></div></article>`; }).join("");
+  const show = (card, st) => { const L = card.dataset.l, v = card.querySelector(".gal-view"), b = byLetter[L];
+    card.querySelectorAll("[data-s]").forEach(x => x.classList.toggle("on", x.dataset.s === st));
+    if (st === "s") v.innerHTML = `<img loading="lazy" src="/gallery/sketch_${L}.webp" alt="${b.name}, pencil sketch by Louise Pyke">`;
+    else if (st === "p") v.innerHTML = `<img loading="lazy" src="${ART[L]}" alt="${b.name}, painted by Louise Pyke">`;
+    else { v.innerHTML = `<p class="m3d-load">Loading ${b.name}…</p>`; loadModelViewer().then(() => { v.innerHTML = `<model-viewer src="/models/${L}.glb" alt="${b.name} in 3D" camera-controls touch-action="pan-y" auto-rotate ar ar-modes="webxr scene-viewer quick-look" shadow-intensity="1" ${M3D_RIGGED.includes(L) ? 'autoplay animation-name="Idle"' : ""}></model-viewer>`; }).catch(() => { v.innerHTML = `<p class="m3d-load">Couldn't load 3D right now.</p>`; }); } };
+  row.querySelectorAll(".gal").forEach(card => { show(card, card.querySelector(".gal-view").dataset.cur); card.querySelectorAll("[data-s]").forEach(btn => btn.addEventListener("click", () => show(card, btn.dataset.s))); });
+})();
 /* sales helpers: hero art, shop interest picks, launch-list form, card toggle, sticky button */
 (function(){
   const art = document.getElementById("heroArt"); if (art && typeof ART !== "undefined" && ART.C) art.src = ART.C; else if (art) art.closest(".hero-pic").remove();
