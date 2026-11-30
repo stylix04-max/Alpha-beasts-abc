@@ -518,6 +518,23 @@ body.huntfs .top{visibility:hidden}
 .wlvls{display:flex;flex-direction:column;gap:.5rem;margin:.6rem 0}
 .wlvl{display:flex;align-items:center;gap:.7rem;border:0;border-radius:16px;background:var(--stealth);color:#fff;font:inherit;font-size:1.05rem;padding:.8rem 1rem;box-shadow:0 4px 0 rgba(0,0,0,.2);cursor:pointer;text-align:left}
 .wlvl span{font-size:1.6rem}.wlvl:disabled{background:var(--lock);opacity:.8}
+.ggstage{position:relative;height:300px;border-radius:16px;overflow:hidden;background:#2A1640;margin-bottom:.5rem}
+.ggstage.flat{background:radial-gradient(circle at 60% 60%,#FFE08A,#2A1640 70%)}
+.ggcanvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+.gghud{position:absolute;top:.5rem;left:.5rem;right:.5rem;display:flex;justify-content:space-between;z-index:2;font-weight:800;color:#fff;font-size:.85rem}
+.gghud span{background:rgba(0,0,0,.45);padding:.2rem .6rem;border-radius:99px}
+.ggbubble{position:absolute;left:.6rem;right:.6rem;bottom:.55rem;z-index:2;background:#fff;color:#1A1F3C;border-radius:14px;padding:.45rem .7rem;font-weight:700;font-size:.9rem;box-shadow:0 3px 8px rgba(0,0,0,.3)}
+.ggpts{position:absolute;top:2.3rem;right:.6rem;z-index:2;color:#FFD84D;font-weight:800;font-size:.8rem;text-shadow:0 1px 3px #000}
+.clues li.new{animation:ggpop .4s ease}
+@keyframes ggpop{from{transform:scale(.8);opacity:0}to{transform:none;opacity:1}}
+.ggopts{display:grid;grid-template-columns:1fr 1fr;gap:.45rem;margin:.5rem 0}
+.ggopt{display:flex;align-items:center;gap:.5rem;border:3px solid var(--c);background:#fff;border-radius:14px;padding:.35rem .5rem;font:inherit;cursor:pointer;text-align:left;transition:transform .15s}
+.ggopt:active{transform:scale(.96)}
+.ggopt b{font-size:.9rem;color:#1A1F3C}
+.ggface{width:2.6rem;height:2.6rem;flex:none;border-radius:50%;background:var(--c);overflow:hidden;display:grid;place-items:center;color:#fff;font-weight:900}
+.ggface img{width:100%;height:100%;object-fit:cover}
+.ggopt.wrong{opacity:.35;transform:rotate(-2deg)}
+.ggopt.winner{background:var(--c)}.ggopt.winner b{color:#fff}
 .podstage{position:relative;margin:.8rem 0 .4rem;padding-top:2.2rem;overflow:hidden;border-radius:18px;background:linear-gradient(#FFF6DD,#FDE7B0)}
 .gottipeek{position:absolute;left:50%;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;animation:gpeek 4s ease-in-out infinite;pointer-events:none;z-index:0}
 .gottipeek .ghead{font-size:3.6rem;line-height:1;filter:drop-shadow(0 3px 2px rgba(0,0,0,.2))}
@@ -2188,54 +2205,90 @@ function outlaws(mode){
 
 /* ================= BEASTLE ================= */
 function beastle(){
-  let round = 0, solved = 0, stars = 0, last = null;
+  const ROUNDS = 5, mysteryPool = pool(b => MESHY[b.l] && b.l !== "G");
+  let round = 0, solved = 0, stars = 0, last = null, b = null, shown = 1, clues = [], locked = false;
+  let G3 = null, gotti = null, myst = null, mystMats = [], reveal = 0, revealTo = 0, spin = 0;
+  render(`${header("Gotti's Guess", "games", "Games")}
+    <div class="card" style="padding:.6rem">
+      <div class="ggstage" id="ggs"><div class="gghud"><span id="ggr">Mystery 1 of ${ROUNDS}</span><span id="ggst">⭐ 0</span></div>
+        <div class="ggbubble" id="ggb">Who's behind the spotlight?</div><div class="ggpts" id="ggp"></div></div>
+      <ul class="clues" id="cl"></ul>
+      <div class="ggopts" id="ggo"></div>
+      <div class="row"><button class="btn ghost" id="hear">🔊 Hear clues</button><button class="btn" id="more" style="--c:var(--mobster)">💡 Another clue</button></div>
+      <p class="feedback" id="fb" aria-live="polite"></p></div>`);
+  const host = (t, cb) => { $("ggb").textContent = t; speak(t, cb, {beast: "G"}); };
+  const spoken = k => clues[k].replace(/\p{Extended_Pictographic}|️/gu, "").trim();
+  const ptsLeft = () => Math.max(1, 6 - shown);
+  const draw = () => {
+    $("cl").innerHTML = clues.slice(0, shown).map((c, i) => `<li${i === shown - 1 ? ' class="new"' : ""}>${esc(c)}</li>`).join("");
+    $("more").disabled = shown >= clues.length || locked; $("more").style.opacity = $("more").disabled ? .5 : 1;
+    $("ggp").innerHTML = `Worth ${"⭐".repeat(ptsLeft())}`; revealTo = Math.min(0.42, (shown - 1)*0.09);
+    if (gotti) gotti.emote = {k: "wave", t0: performance.now()/1000};
+  };
+  // the 3D stage: Gotti hosts, the mystery AZoomal waits in the spotlight as a shadow
+  loadThree().then(() => {
+    const el = $("ggs"); if (!el) return;
+    const T3 = THREE, w = el.clientWidth || 340, h = el.clientHeight || 300, R = new T3.WebGLRenderer({antialias: true}); R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); R.setSize(w, h); R.shadowMap.enabled = true;
+    el.prepend(R.domElement); R.domElement.className = "ggcanvas";
+    const sc = new T3.Scene(); sc.background = new T3.Color("#2A1640");
+    sc.add(new T3.HemisphereLight(0xffffff, 0x553366, 0.75));
+    const key = new T3.SpotLight(0xfff1cc, 1.3, 30, 0.42, 0.5); key.position.set(0.9, 9, 4); key.target.position.set(0.9, 0, 0); key.castShadow = true; sc.add(key, key.target);
+    const fill = new T3.DirectionalLight(0xffffff, 0.45); fill.position.set(-4, 5, 6); sc.add(fill);
+    const cam = new T3.PerspectiveCamera(34, w/h, 0.1, 80); cam.position.set(0, 2.3, 9.2); cam.lookAt(0, 1.55, 0);
+    const M = c => new T3.MeshLambertMaterial({color: c});
+    // curtains, floor, a round stage and light beams
+    for (let i = 0; i < 16; i++){ const p = new T3.Mesh(new T3.CylinderGeometry(0.42, 0.42, 9, 10, 1, true, 0, Math.PI), M(i % 2 ? "#9E1B32" : "#B8243F")); p.position.set(-7.5 + i, 4, -3.2); p.rotation.y = Math.PI; sc.add(p); }
+    const fl = new T3.Mesh(new T3.PlaneGeometry(30, 14), M("#3B2258")); fl.rotation.x = -Math.PI/2; fl.receiveShadow = true; sc.add(fl);
+    const st = new T3.Mesh(new T3.CylinderGeometry(1.5, 1.65, 0.32, 40), M("#F5B700")); st.position.set(0.9, 0.16, 0); st.receiveShadow = true; sc.add(st);
+    const st2 = new T3.Mesh(new T3.CylinderGeometry(1.3, 1.3, 0.34, 40), M("#FFD84D")); st2.position.set(0.9, 0.17, 0); st2.receiveShadow = true; sc.add(st2);
+    const beam = new T3.Mesh(new T3.ConeGeometry(1.7, 9, 32, 1, true), new T3.MeshBasicMaterial({color: 0xfff3c4, transparent: true, opacity: 0.13, depthWrite: false, side: T3.DoubleSide})); beam.position.set(0.9, 4.6, 0); sc.add(beam);
+    const bulbs = []; for (let i = 0; i < 14; i++){ const bl = new T3.Mesh(new T3.SphereGeometry(0.09, 8, 6), new T3.MeshBasicMaterial({color: RB[i % 7]})); bl.position.set(-6.5 + i, 7.6 + Math.sin(i)*0.15, -2.9); sc.add(bl); bulbs.push(bl); }
+    gotti = meshyModel(T3, "G"); gotti.group.position.set(-2.1, 0, 0.6); gotti.group.rotation.y = 0.55; gotti.group.scale.setScalar(1.15); sc.add(gotti.group);
+    G3 = {T3, sc}; if (b) putMystery();
+    const t0 = performance.now();
+    const loop = () => { if (!document.contains(R.domElement)){ R.dispose(); return; } const t = (performance.now() - t0)/1000, now = performance.now()/1000;
+      reveal += (revealTo - reveal)*0.08; spin += 0.012;
+      if (myst){ myst.group.rotation.y = revealTo >= 1 ? myst.group.rotation.y*0.9 : Math.sin(spin)*0.6;
+        if (myst.ready && !mystMats.length) myst.group.traverse(o => { if (o.isMesh && o.material){ o.material = o.material.clone(); mystMats.push(o.material); } });
+        mystMats.forEach(m => m.color.setScalar(reveal)); myst.update(now, 0); }
+      if (gotti) gotti.update(now, 0);
+      bulbs.forEach((bl, i) => bl.visible = Math.floor(t*4 + i) % 3 !== 0);
+      beam.material.opacity = revealTo >= 1 ? 0.22 : 0.11 + Math.sin(t*2)*0.03;
+      R.render(sc, cam); requestAnimationFrame(loop); };
+    loop();
+  }).catch(() => { $("ggs").classList.add("flat"); });
+  function putMystery(){
+    if (!G3) return; if (myst) G3.sc.remove(myst.group);
+    mystMats = []; reveal = 0; myst = meshyModel(G3.T3, b.l); myst.group.position.set(0.9, 0.34, 0); G3.sc.add(myst.group);
+  }
   const next = () => {
-    if (round === 3){
-      finish("Gotti's Guess", solved, 3, beastle);
-      return;
-    }
-    round++;
-    let b; do { b = rnd(pool()); } while (pool().length > 1 && b === last); last = b;
-    const clues = [
-      `My team is ${TEAMNAME[b.team]}.`,
-      `My hometown is ${b.home}.`,
-      `My boost is ${b.boost.toLowerCase()} ${b.e}`,
-      `My power is ${b.power}.`,
-      b.animal ? `I'm a${/^[aeiou]/.test(b.animal)?"n":""} ${b.animal}!` : `My letter is ${b.l}!`
-    ];
-    const spokenClue = k => clues[k].replace(/\p{Extended_Pictographic}|\uFE0F/gu, "").trim();
-    const opts = shuffle([b, ...shuffle(BEASTS.filter(x => x.l !== b.l && x.team !== "place")).slice(0,3)]);
-    let shown = 1;
-    render(`${header("Gotti's Guess", "games", "Games")}
-      <div class="card"><p class="count">Mystery ${round} of 3</p>
-        <p class="say">Who am I?</p>
-        <ul class="clues" id="cl"></ul>
-        <button class="btn ghost" id="hear">🔊 Hear clues</button>
-        <div class="podstage"><div class="gottipeek" aria-hidden="true"><span class="gneck"></span><span class="ghead">🦒</span></div>
-          <div class="podiums">${opts.map((o, i) => `<button class="pod" style="--c:${col(o)};--h:${[3.2, 4.2, 3.6, 2.8][i]}rem" data-l="${o.l}" aria-label="${esc(o.name)}">
-            <span class="podbeast">${ART[o.l] ? `<img src="${ART[o.l]}" alt="">` : `<span class="podemoji">${o.e || "⭐"}</span>`}</span>
-            <span class="podblock"><b>${o.l}</b><small>${esc(o.name.split(" ")[0])}</small></span></button>`).join("")}</div></div>
-        <div class="row"><button class="btn" id="more" style="--c:var(--mobster)">Another clue</button></div>
-        <p class="feedback" id="fb" aria-live="polite"></p></div>`);
-    const draw = () => { $("cl").innerHTML = clues.slice(0, shown).map(c=>`<li>${esc(c)}</li>`).join("");
-      $("more").disabled = shown >= clues.length; if (shown >= clues.length) $("more").style.opacity = .5; };
-    draw();
-    $("hear").onclick = () => speak(clues.slice(0, shown).map((_,k)=>spokenClue(k)).join(" "));
-    speak("Who am I? " + spokenClue(0));
-    $("more").onclick = () => { if (shown < clues.length){ shown++; draw(); speak(spokenClue(shown-1)); } };
-    app.querySelectorAll(".pod").forEach(el => el.onclick = () => {
+    if (round === ROUNDS) return finish("Gotti's Guess", solved, ROUNDS, beastle);
+    round++; locked = false; shown = 1;
+    do { b = rnd(mysteryPool); } while (mysteryPool.length > 1 && b === last); last = b;
+    clues = [`My team is ${TEAMNAME[b.team]}.`, `My hometown is ${b.home}.`, `My boost is ${b.boost.toLowerCase()} ${b.e || ""}`.trim(), `My power is ${b.power}.`,
+      b.animal ? `I'm a${/^[aeiou]/.test(b.animal) ? "n" : ""} ${b.animal}!` : `My letter is ${b.l}!`];
+    const opts = shuffle([b, ...shuffle(mysteryPool.filter(x => x.l !== b.l)).slice(0, 3)]);
+    $("ggr").textContent = `Mystery ${round} of ${ROUNDS}`; $("fb").textContent = "";
+    $("ggo").innerHTML = opts.map(o => `<button class="ggopt" style="--c:${col(o)}" data-l="${o.l}"><span class="ggface">${ART_HEAD[o.l] ? `<img src="${ART_HEAD[o.l]}" alt="">` : o.l}</span><b>${esc(o.name)}</b></button>`).join("");
+    putMystery(); draw();
+    host(round === 1 ? `Welcome to Gotti's Guess! Who's hiding in my spotlight? Clue one: ${spoken(0)}` : `Next mystery! Clue one: ${spoken(0)}`);
+    app.querySelectorAll(".ggopt").forEach(el => el.onclick = () => {
+      if (locked) return;
       if (el.dataset.l === b.l){
-        const got = Math.max(1, 6 - shown); stars += got; solved++; gotRight(b); award(got); el.classList.add("winner");
-        app.querySelectorAll(".pod, #more").forEach(x => x.disabled = true);
-        $("fb").innerHTML = `Yes! I'm ${esc(b.name)}! <span class="stars">${"⭐".repeat(got)}</span>`;
-        speak(`Yes! I'm ${nm(b)}!`, null, {beast: b.l}); later(next, 2400);
+        locked = true; const got = ptsLeft(); stars += got; solved++; gotRight(b); award(got); el.classList.add("winner");
+        app.querySelectorAll(".ggopt").forEach(x => x.disabled = true); $("more").disabled = true;
+        revealTo = 1; if (myst) myst.emote = {k: "win", t0: performance.now()/1000}; if (gotti) gotti.emote = {k: "party", t0: performance.now()/1000};
+        $("ggst").textContent = `⭐ ${stars}`; $("fb").innerHTML = `It's ${esc(b.name)}! <span class="stars">${"⭐".repeat(got)}</span>`;
+        host(`Ta-daa! It's ${nm(b)}! ${got >= 4 ? "Genius guess!" : "Well done!"}`, () => later(next, 900));
       } else {
-        el.disabled = true; el.classList.add("wrong");
-        if (shown < clues.length){ shown++; draw(); $("fb").textContent = "Not me! Here's another clue."; speak("Not me! " + spokenClue(shown-1)); }
-        else { $("fb").textContent = "Not me! Try again."; speak("Not me! Try again."); }
+        el.disabled = true; el.classList.add("wrong"); if (gotti) gotti.emote = {k: "lose", t0: performance.now()/1000};
+        if (shown < clues.length){ shown++; draw(); host(`Not them! Here's another clue: ${spoken(shown - 1)}`); }
+        else host("Not them! Try again.");
       }
     });
   };
+  $("more").onclick = () => { if (shown < clues.length && !locked){ shown++; draw(); host(spoken(shown - 1)); } };
+  $("hear").onclick = () => host(clues.slice(0, shown).map((_, k) => spoken(k)).join(" "));
   next();
 }
 
@@ -9343,7 +9396,7 @@ function pazooport(start){
 
 /* ================= ROUTER ================= */
 const SCREENS = {home, meet, scan, pazooport:()=>pazooport(), studio, letters, games, cards, stickers, standings, draw, gallery, colour, bedtime, grownups,
-  pickteam:()=>pickTeam(home), maths, find, boost, cases, quiz, spell, relay, joust, chicken, board, outlaws, missing, beastle, pet, adopt, snakes, relay3d, joust3d, chicken3d, beach3d, ludo3d, bowl3d, hunt3d, kart3d, micro3d, soccer3d, books3d, monthhunt, passport, chess3d, unlocks, cardshark, diamond3d, eggstomp, fishing, jellyjump, explorer, popslide3d, tulips, glide, wilber, xmarks, mistmaze};
+  pickteam:()=>pickTeam(home), maths, find, boost, cases, quiz, spell, relay, joust, chicken, board, outlaws, missing, beastle, pet, adopt, snakes, relay3d, joust3d, chicken3d, beach3d, ludo3d, bowl3d, hunt3d, kart3d, micro3d, soccer3d, books3d, monthhunt, passport, chess3d, unlocks, cardshark, diamond3d, eggstomp, fishing, jellyjump, explorer, popslide3d, tulips, glide, wilber, xmarks, mistmaze, horseshoe, hopalong, zsums};
 app.addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (!g || !SCREENS[g.dataset.go]) return;
   const n = SPOKEN; SCREENS[g.dataset.go]();
   /* talking tiles: little ones can't read yet, so if the new screen doesn't talk, say the name of what they tapped */
