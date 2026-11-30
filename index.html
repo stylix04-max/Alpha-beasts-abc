@@ -518,6 +518,13 @@ body.huntfs .top{visibility:hidden}
 .wlvls{display:flex;flex-direction:column;gap:.5rem;margin:.6rem 0}
 .wlvl{display:flex;align-items:center;gap:.7rem;border:0;border-radius:16px;background:var(--stealth);color:#fff;font:inherit;font-size:1.05rem;padding:.8rem 1rem;box-shadow:0 4px 0 rgba(0,0,0,.2);cursor:pointer;text-align:left}
 .wlvl span{font-size:1.6rem}.wlvl:disabled{background:var(--lock);opacity:.8}
+.hsword{position:absolute;top:2.4rem;left:50%;transform:translateX(-50%);z-index:2;font-size:2.6rem;background:rgba(255,255,255,.85);border-radius:16px;padding:.1rem .6rem;box-shadow:0 3px 8px rgba(0,0,0,.2)}
+.hsposts{display:flex;justify-content:center;gap:.5rem;margin:.5rem 0}
+.hspost{width:4rem;height:4.4rem;border:0;border-radius:.6rem .6rem .3rem .3rem;background:linear-gradient(#9B6A3B,#6B4220);color:#fff;font:900 2rem Poppins,sans-serif;box-shadow:0 .25rem 0 #4a2d14;cursor:pointer}
+.hspost.ring{box-shadow:0 0 0 4px #FFD23F,0 .25rem 0 #4a2d14}.hspost.miss{opacity:.35}
+.kanums{display:grid;gap:.35rem;margin:.5rem auto;max-width:22rem}
+.kanum{aspect-ratio:1;border-radius:.6rem;border:3px solid #E0533D;background:#fff;font:800 1.1rem Poppins,sans-serif;color:#333;cursor:pointer}
+.kanum.here{background:#FFE9A8}.kanum.yes{background:#B8F0B0;border-color:#2A9D8F}.kanum.no{opacity:.35}
 .ggstage{position:relative;height:300px;border-radius:16px;overflow:hidden;background:#2A1640;margin-bottom:.5rem}
 .ggstage.flat{background:radial-gradient(circle at 60% 60%,#FFE08A,#2A1640 70%)}
 .ggcanvas{position:absolute;inset:0;width:100%!important;height:100%!important}
@@ -1648,76 +1655,150 @@ function mcGame(title, gen, again){
   next();
 }
 
-/* H: Hendrix's Horseshoe Toss - first-sound phonics (replaces Joust) */
+/* a small 3D stage for the quiz games: returns {T3, sc, cam, ticks} once three.js is ready */
+function stage3D(el, o){ return loadThree().then(() => { if (!el || !document.contains(el)) return null;
+  const T3 = THREE, w = el.clientWidth || 340, h = el.clientHeight || 300, R = new T3.WebGLRenderer({antialias: true}); R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); R.setSize(w, h); R.shadowMap.enabled = true; R.shadowMap.type = T3.PCFSoftShadowMap;
+  el.prepend(R.domElement); R.domElement.className = "ggcanvas";
+  const sc = new T3.Scene(); sc.background = new T3.Color(o.bg || "#9FD6F5"); if (o.fog) sc.fog = new T3.Fog(o.bg || "#9FD6F5", o.fog[0], o.fog[1]);
+  sc.add(new T3.HemisphereLight(0xffffff, 0x667755, 0.8)); const sun = new T3.DirectionalLight(0xfff3dd, 0.75); sun.position.set(5, 10, 6); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, {left: -9, right: 9, top: 9, bottom: -9}); sc.add(sun);
+  const cam = new T3.PerspectiveCamera(o.fov || 36, w/h, 0.1, 150); cam.position.set(...o.cam); cam.lookAt(...o.look);
+  const S3 = {T3, sc, cam, R, ticks: [], el}; const t0 = performance.now();
+  S3.M = c => new T3.MeshLambertMaterial({color: c});
+  S3.add = (geo, m, x, y, z, sh) => { const ob = new T3.Mesh(geo, typeof m === "string" ? S3.M(m) : m); ob.position.set(x, y, z); if (sh !== false){ ob.castShadow = true; ob.receiveShadow = true; } sc.add(ob); return ob; };
+  S3.cv = (w2, h2, draw) => { const c = document.createElement("canvas"); c.width = w2; c.height = h2; draw(c.getContext("2d")); const t = new T3.CanvasTexture(c); t.anisotropy = 4; return t; };
+  S3.G = {T3, scene: sc, rand: Math.random};
+  const loop = () => { if (!document.contains(R.domElement)){ R.dispose(); return; } const t = (performance.now() - t0)/1000; S3.ticks.forEach(f => f(t, performance.now()/1000)); R.render(sc, cam); requestAnimationFrame(loop); };
+  loop(); return S3; }); }
+const cssHex = c => { const m = /var\((--[^)]+)\)/.exec(c || ""); return m ? (getComputedStyle(document.documentElement).getPropertyValue(m[1]).trim() || "#6A4C93") : c; };
+
+/* H: Hendrix's Horseshoe Toss - first-sound phonics, on a 3D ranch */
 function horseshoe(){
-  let round = 0, score = 0; const ROUNDS = 8;
+  let round = 0, score = 0, tries = 0, L = null, word = "", locked = false; const ROUNDS = 8;
   const lvl = Math.min(2, 1 + Math.floor((S.shoeWins || 0)/2)), POSTS = lvl === 1 ? 3 : 4;
   const letters = Object.keys(WORDS), used = new Set();
+  let S3 = null, hen = null, posts = [], shoes = [], opts = [];
+  render(`${header("Hendrix's Horseshoe Toss", "games", "Games")}
+    <div class="card" style="padding:.6rem">
+      <div class="ggstage" id="hss"><div class="gghud"><span id="hsr">Throw 1 of ${ROUNDS}</span><span id="hsst">⭐ 0</span></div>
+        <div class="hsword" id="hsw"></div><div class="ggbubble" id="hsb">Howdy partner!</div></div>
+      <p class="say" style="margin:.3rem 0" id="hsq"></p>
+      <div class="hsposts" id="hsp"></div>
+      <div class="row"><button class="btn ghost" id="hear">🔊 Hear it</button></div>
+      <p class="feedback" id="fb" aria-live="polite"></p></div>`);
+  const host = (t, cb, o) => { $("hsb").textContent = t.replace(/\.\.\./g, "…"); speak(t, cb, o); };
+  const POSX = n => Array.from({length: n}, (_, i) => (i - (n - 1)/2)*1.7 + 0.9);
+  const signTex = l => S3.cv(128, 128, g => { g.fillStyle = "#F3E1B6"; g.fillRect(0, 0, 128, 128); g.strokeStyle = "#8B5A2B"; g.lineWidth = 10; g.strokeRect(5, 5, 118, 118); g.fillStyle = "#5A3315"; g.font = "900 86px Poppins, Arial Black, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(l, 64, 70); });
+  function buildPosts(){
+    if (!S3) return; const {T3, sc} = S3; posts.forEach(p => sc.remove(p.g)); shoes.forEach(s => sc.remove(s.m)); posts = []; shoes = [];
+    POSX(opts.length).forEach((x, i) => { const g = new T3.Group(); g.position.set(x, 0, -1.2); sc.add(g);
+      const pole = new T3.Mesh(new T3.CylinderGeometry(0.07, 0.09, 1.3, 10), S3.M("#B0B0B8")); pole.position.y = 0.65; pole.castShadow = true; g.add(pole);
+      const pit = new T3.Mesh(new T3.CylinderGeometry(0.6, 0.6, 0.04, 24), S3.M("#C9A36B")); pit.position.y = 0.02; pit.receiveShadow = true; g.add(pit);
+      const sg = new T3.Mesh(new T3.BoxGeometry(0.7, 0.7, 0.06), [S3.M("#8B5A2B"), S3.M("#8B5A2B"), S3.M("#8B5A2B"), S3.M("#8B5A2B"), new T3.MeshLambertMaterial({map: signTex(opts[i])}), S3.M("#8B5A2B")]); sg.position.set(0, 1.75, 0); sg.castShadow = true; g.add(sg);
+      const st = new T3.Mesh(new T3.BoxGeometry(0.08, 0.5, 0.08), S3.M("#8B5A2B")); st.position.y = 1.3; g.add(st);
+      g.userData = {l: opts[i], x, pop: 0}; posts.push(g); });
+  }
+  function toss(post, ok){
+    const {T3, sc} = S3, m = new T3.Mesh(new T3.TorusGeometry(0.26, 0.055, 10, 24, Math.PI*1.45), new T3.MeshLambertMaterial({color: ok ? "#FFD23F" : "#C0C0C8", emissive: ok ? "#5A4500" : "#000000"}));
+    m.castShadow = true; sc.add(m); const s = {m, t0: performance.now()/1000, from: new T3.Vector3(-1.9, 1.7, 1.4), to: new T3.Vector3(post.userData.x, 1.32, -1.2), ok, sx: (Math.random() - .5)*1.2}; shoes.push(s);
+    if (hen) hen.emote = {k: "special", t0: performance.now()/1000};
+  }
+  stage3D($("hss"), {bg: "#8FD3F7", fog: [18, 40], cam: [0.2, 2.7, 8.6], look: [0.2, 1.15, -0.5]}).then(st => { if (!st) return; S3 = st; const {T3, sc, add} = S3;
+    const gr = add(new T3.PlaneGeometry(80, 40), new T3.MeshLambertMaterial({color: "#7CC35A"}), 0, 0, -8); gr.rotation.x = -Math.PI/2;
+    const sand = add(new T3.PlaneGeometry(9, 4), new T3.MeshLambertMaterial({color: "#E2C38E"}), 0.6, 0.01, -0.6, false); sand.rotation.x = -Math.PI/2; sand.receiveShadow = true;
+    for (let x = -10; x <= 10; x += 1.6){ add(new T3.BoxGeometry(0.16, 1.1, 0.16), "#8B5A2B", x, 0.55, -4.5); }
+    [0.45, 0.85].forEach(y => add(new T3.BoxGeometry(21, 0.1, 0.08), "#A0703A", 0, y, -4.5));
+    kitModel(S3.G, "haystack", [{x: -4.8, y: 0, z: -3, s: 1.3}, {x: 5.6, y: 0, z: -3.4, s: 1.2}, {x: 4.6, y: 0, z: -3.6, s: 1.1}], {byWidth: true});
+    kitModel(S3.G, "barn", [{x: -8, y: 0, z: -12, ry: 0.4, s: 7}], {byWidth: true});
+    kitModel(S3.G, "oak", [{x: 9, y: 0, z: -10, s: 5}, {x: 12, y: 0, z: -14, s: 6}, {x: -12, y: 0, z: -9, s: 5}]);
+    hen = meshyModel(T3, "H"); hen.group.position.set(-2.25, 0, 1.3); hen.group.rotation.y = 0.75; sc.add(hen.group);
+    buildPosts();
+    S3.ticks.push((t, now) => { if (hen) hen.update(now, 0);
+      shoes.forEach(s => { const u = Math.min(1, (now - s.t0)/0.85);
+        if (u < 1){ s.m.position.lerpVectors(s.from, s.to, u); s.m.position.y += Math.sin(u*Math.PI)*1.8; s.m.rotation.set(Math.PI/2*u, u*12, 0); }
+        else if (s.ok){ const v = Math.min(1, (now - s.t0 - 0.85)/0.35); s.m.position.set(s.to.x, 1.32 - v*1.22, s.to.z); s.m.rotation.set(Math.PI/2, now*6*(1 - v), 0); }
+        else { const v = Math.min(1, (now - s.t0 - 0.85)/0.6); s.m.position.set(s.to.x + s.sx*v, 1.32*(1 - v) + Math.abs(Math.sin(v*Math.PI*2))*0.3*(1 - v) + 0.06, s.to.z + 0.6*v); s.m.rotation.set(Math.PI/2*(1 - v) + 0.1, v*4, v*2); } });
+      posts.forEach(p => { if (p.userData.pop > 0){ p.userData.pop = Math.max(0, p.userData.pop - 0.02); p.scale.setScalar(1 + Math.sin(p.userData.pop*Math.PI*3)*0.08*p.userData.pop); } }); });
+  });
+  const ask = () => `${word[0].toUpperCase() + word.slice(1)}. ${word} starts with... ${PHON[L] || ""}. Which letter is it?`;
   const next = () => {
     if (round === ROUNDS){ if (score >= ROUNDS - 2) S.shoeWins = (S.shoeWins || 0) + 1; save(); return finish("Hendrix's Horseshoe Toss", score, ROUNDS, horseshoe); }
-    round++;
-    let L; do { L = rnd(letters); } while (used.has(L) && used.size < letters.length); used.add(L);
-    const [emo, word] = rnd(WORDS[L]);
-    const opts = shuffle([L, ...shuffle(letters.filter(x => x !== L)).slice(0, POSTS - 1)]);
-    const q = `Yee-haw! ${word[0].toUpperCase() + word.slice(1)}. ${word} starts with... ${PHON[L] || ""}. Which letter is it?`;
-    let tries = 0;
-    render(`${header("Hendrix's Horseshoe Toss", "games", "Games")}
-      <div class="card"><p class="count">Throw ${round} of ${ROUNDS} · ⭐ ${score}</p>
-        <div style="font-size:4.5rem;line-height:1.1;text-align:center">${emo}</div>
-        <p class="say" style="margin:.2rem 0">What does <b>${esc(word)}</b> start with?</p>
-        <p class="sub" style="text-align:center">Tap a post to throw your horseshoe</p>
-        <div style="display:flex;justify-content:center;gap:.6rem;margin:1.6rem 0 .4rem">${opts.map(o => `<button class="shoepost" data-l="${o}" style="position:relative;width:4.2rem;height:6.4rem;border:0;border-radius:.6rem .6rem .3rem .3rem;background:linear-gradient(#8B5A2B,#6B4220);color:#fff;font:700 2rem 'Lilita One',sans-serif;box-shadow:0 .25rem 0 #4a2d14">${o}<span class="shoe" style="position:absolute;left:50%;top:-1.5rem;width:1.9rem;height:1.7rem;box-sizing:border-box;border:.42rem solid #B8BEC6;border-bottom:0;border-radius:1rem 1rem 0 0;transform:translateX(-50%) scale(0);transition:transform .35s cubic-bezier(.3,1.6,.5,1)"></span></button>`).join("")}</div>
-        <button class="btn ghost" id="hear">🔊 Hear it</button><p class="feedback" id="fb" aria-live="polite"></p></div>`);
-    $("hear").onclick = () => speak(q);
-    speak(round === 1 ? `Howdy partner! Hendrix here. Let's toss some horseshoes! ${q}` : q, null, round === 1 ? {beast: "H"} : undefined);
-    app.querySelectorAll(".shoepost").forEach(el => el.onclick = () => {
-      const shoe = el.querySelector(".shoe"); shoe.style.transform = "translateX(-50%) scale(1)";
-      if (el.dataset.l === L){ if (tries === 0) score++; app.querySelectorAll(".shoepost").forEach(x => x.disabled = true);
-        shoe.style.borderColor = "#FFD23F"; el.style.boxShadow = "0 0 0 4px #FFD23F, 0 .25rem 0 #4a2d14"; buzz(20);
-        try { SFX.star && SFX.star(); confetti && confetti(); } catch(e){}
-        $("fb").textContent = `✅ Ringer! ${word} starts with ${L}!`; speak(`Ringer! ${word} starts with ${SAY_NAMES[L]}!`); later(next, 2300); }
-      else { tries++; el.disabled = true; later(() => { shoe.style.transform = "translateX(-50%) translateY(3rem) rotate(120deg) scale(.6)"; el.style.opacity = ".4"; }, 350);
-        const hint = `Missed! That's ${el.dataset.l}. Listen: ${word}... ${PHON[L] || ""}.`;
-        $("fb").textContent = `Missed! That's ${el.dataset.l}. Try again!`; speak(hint); } });
+    round++; tries = 0; locked = false;
+    do { L = rnd(letters); } while (used.has(L) && used.size < letters.length); used.add(L);
+    const pick = rnd(WORDS[L]); word = pick[1];
+    opts = shuffle([L, ...shuffle(letters.filter(x => x !== L)).slice(0, POSTS - 1)]);
+    $("hsr").textContent = `Throw ${round} of ${ROUNDS}`; $("hsw").textContent = pick[0]; $("fb").textContent = "";
+    $("hsq").innerHTML = `What does <b>${esc(word)}</b> start with?`;
+    $("hsp").innerHTML = opts.map(o => `<button class="hspost" data-l="${o}">${o}</button>`).join("");
+    buildPosts();
+    host(round === 1 ? `Howdy partner! Hendrix here. Let's toss some horseshoes! ${ask()}` : `Yee-haw! ${ask()}`, null, {beast: "H"});
+    app.querySelectorAll(".hspost").forEach(el => el.onclick = () => {
+      if (locked) return; const post = posts.find(p => p.userData.l === el.dataset.l), ok = el.dataset.l === L;
+      if (post && S3) toss(post, ok);
+      if (ok){ locked = true; if (tries === 0) score++; $("hsst").textContent = `⭐ ${score}`; app.querySelectorAll(".hspost").forEach(x => x.disabled = true); el.classList.add("ring"); buzz(20);
+        later(() => { try { SFX.star && SFX.star(); } catch(e){} if (post) post.userData.pop = 1; if (hen) hen.emote = {k: "win", t0: performance.now()/1000}; }, 900);
+        $("fb").textContent = `✅ Ringer! ${word} starts with ${L}!`; later(() => host(`Ringer! ${word} starts with ${SAY_NAMES[L]}!`, () => later(next, 700), {beast: "H"}), 900); }
+      else { tries++; el.disabled = true; el.classList.add("miss"); later(() => { if (hen) hen.emote = {k: "lose", t0: performance.now()/1000}; }, 900);
+        $("fb").textContent = `Missed! That's ${el.dataset.l}. Try again!`; later(() => host(`Missed! That's ${SAY_NAMES[el.dataset.l]}. Listen: ${word}... ${PHON[L] || ""}.`, null, {beast: "H"}), 700); } });
   };
+  $("hear").onclick = () => host(ask(), null, {beast: "H"});
   next();
 }
 
-/* K: Kingston's Hop Along - number-line hopping (replaces Kickabout) */
+/* K: Kingston's Hop Along - number-line hopping across 3D stepping stones */
 function hopalong(){
-  let round = 0, score = 0; const ROUNDS = 8, K = byL("K");
+  let round = 0, score = 0, tries = 0, start = 0, hops = 0, back = false, ans = 0, locked = false; const ROUNDS = 8;
   const lvl = Math.min(3, 1 + Math.floor((S.hopWins || 0)/2)), MAX = lvl === 3 ? 20 : 10;
   const ri = (a, b) => a + Math.floor(Math.random()*(b - a + 1));
   const NUMW = ["zero","one","two","three","four","five","six","seven","eight","nine","ten","eleven","twelve","thirteen","fourteen","fifteen","sixteen","seventeen","eighteen","nineteen","twenty"];
-  const roo = ART_HEAD && ART_HEAD.K ? `<img src="${ART_HEAD.K}" alt="Kingston" style="width:100%;height:100%;object-fit:contain">` : "🦘";
+  const spot = n => MAX <= 10 ? [(n - 5)*0.98, -Math.sin(n/10*Math.PI)*1.3 + 0.4] : n <= 10 ? [(n - 5)*0.98, 1.1] : [(5 - (n - 11))*0.98 - 0.49, -1.5];
+  let S3 = null, roo = null, stones = [], at = 0, hopQ = [], hopT = 0, glow = [];
+  render(`${header("Kingston's Hop Along", "games", "Games")}
+    <div class="card" style="padding:.6rem">
+      <div class="ggstage" id="kas"><div class="gghud"><span id="kar">1 of ${ROUNDS} · Level ${lvl}</span><span id="kast">⭐ 0</span></div><div class="ggbubble" id="kab" style="display:none"></div></div>
+      <p class="say" style="margin:.3rem 0" id="kaq"></p>
+      <div class="kanums" style="grid-template-columns:repeat(${MAX > 10 ? 7 : 6},1fr)" id="kan">${Array.from({length: MAX + 1}, (_, n) => `<button class="kanum" data-n="${n}">${n}</button>`).join("")}</div>
+      <div class="row"><button class="btn ghost" id="hear">🔊 Hear it</button></div>
+      <p class="feedback" id="fb" aria-live="polite"></p></div>`);
+  const host = (t, cb, o) => { $("kab").textContent = t; speak(t, cb, o); };
+  stage3D($("kas"), {bg: "#9ED8F7", fog: [16, 40], cam: MAX > 10 ? [0, 11.5, 12.5] : [0, 8.2, 12.6], look: [0, 0, MAX > 10 ? -1.2 : -1.5]}).then(st => { if (!st) return; S3 = st; const {T3, sc, add} = S3;
+    const gr = add(new T3.PlaneGeometry(80, 50), "#79C25A", 0, -0.05, -6); gr.rotation.x = -Math.PI/2;
+    const pond = add(new T3.CircleGeometry(1, 48), new T3.MeshPhongMaterial({color: "#4FB3E8", shininess: 90}), 0, 0, -0.2, false); pond.rotation.x = -Math.PI/2; pond.scale.set(7.2, MAX > 10 ? 3.6 : 2.8, 1); pond.receiveShadow = true;
+    for (let n = 0; n <= MAX; n++){ const [x, z] = spot(n), tex = S3.cv(128, 128, g => { g.fillStyle = "#C9C2B6"; g.fillRect(0, 0, 128, 128); g.fillStyle = "#3A3550"; g.font = "900 70px Poppins, Arial Black, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(String(n), 64, 70); });
+      const side = S3.M("#A39C92"), top = new T3.MeshLambertMaterial({map: tex}), m = add(new T3.CylinderGeometry(0.42, 0.48, 0.24, 28), [side, top, side], x, 0.1, z); m.rotation.y = Math.PI/2; m.userData.n = n; stones.push(m); }
+    kitModel(S3.G, "oak", [{x: -7.5, y: 0, z: -5, s: 4.2}, {x: 7.6, y: 0, z: -4.4, s: 3.8}, {x: 9.5, y: 0, z: -8, s: 4.6}, {x: -10, y: 0, z: -9, s: 5}]);
+    kitModel(S3.G, "bush", [[-6, 2.4], [6.4, 2.2], [-4.8, -3.6], [5.2, -3.8], [0, -4.6]].map(([x, z]) => ({x, y: 0, z, ry: Math.random()*6, s: 0.7})));
+    kitModel(S3.G, "mushroom", [[-6.6, 1], [6.8, 0.6], [3.5, -4.2]].map(([x, z]) => ({x, y: 0, z, s: 0.5})));
+    roo = meshyModel(T3, "K"); roo.group.scale.setScalar(0.62); sc.add(roo.group); place(start);
+    S3.ticks.push((t, now) => {
+      if (hopQ.length){ const [a, b] = hopQ[0]; hopT += 1/26; const u = Math.min(1, hopT), A = spot(a), B = spot(b);
+        roo.group.position.set(A[0] + (B[0] - A[0])*u, 0.22 + Math.sin(u*Math.PI)*0.9, A[1] + (B[1] - A[1])*u); roo.group.rotation.y = Math.atan2(B[0] - A[0], B[1] - A[1]);
+        if (u >= 1){ hopT = 0; hopQ.shift(); at = b; stones[b].userData.glow = 1; try { SFX.pop && SFX.pop(); } catch(e){} buzz(8); const k = Math.abs(b - start); speak(NUMW[k] || String(k)); if (!hopQ.length && S3.onDone){ const f = S3.onDone; S3.onDone = null; f(); } } }
+      stones.forEach(m => { const g2 = m.userData.glow || 0; m.position.y = 0.1 - g2*0.06; if (g2 > 0) m.userData.glow = Math.max(0, g2 - 0.03); });
+      roo.update(now, 0); });
+  });
+  function place(n){ at = n; if (!roo) return; const [x, z] = spot(n); roo.group.position.set(x, 0.22, z); roo.group.rotation.y = back ? -Math.PI/2 : Math.PI/2; }
+  function hopShow(done){ if (!S3 || !roo){ later(done, 600); return; } place(start); hopQ = []; for (let k = 0; k < hops; k++){ const a = back ? start - k : start + k; hopQ.push([a, back ? a - 1 : a + 1]); } S3.onDone = () => later(done, 400); }
+  const q = () => back ? `Kingston is on ${start}. He hops back ${hops}. Where does he land?` : `Kingston is on ${start}. He hops ${hops} more. Where does he land?`;
   const next = () => {
     if (round === ROUNDS){ if (score >= ROUNDS - 2) S.hopWins = (S.hopWins || 0) + 1; save(); return finish("Kingston's Hop Along", score, ROUNDS, hopalong); }
-    round++;
-    const back = lvl > 1 && Math.random() < 0.4, hops = ri(1, lvl === 1 ? 4 : lvl === 2 ? 5 : 8);
-    const start = back ? ri(hops, MAX) : ri(0, MAX - hops), ans = back ? start - hops : start + hops;
-    const q = back ? `Kingston is on ${start}. He hops back ${hops}. Where does he land?` : `Kingston is on ${start}. He hops ${hops} more. Where does he land?`;
-    const tile = n => `<button class="hoptile" data-n="${n}" style="position:relative;aspect-ratio:1;border-radius:.6rem;border:3px solid var(--horde,#E0533D);background:#fff;font:700 1.15rem 'Lilita One',sans-serif;color:#333">${n}<span class="hoproo" style="position:absolute;left:0;right:0;top:-1.9rem;height:1.8rem;font-size:1.5rem;line-height:1.8rem;${n === start ? "" : "display:none"}">${roo}</span></button>`;
-    let tries = 0;
-    render(`${header("Kingston's Hop Along", "games", "Games")}
-      <div class="card"><p class="count">${round} of ${ROUNDS} · Level ${lvl} · ⭐ ${score}</p>
-        <p class="say" style="margin:.3rem 0">${esc(q)}</p>
-        <div style="display:grid;grid-template-columns:repeat(${MAX > 10 ? 7 : 6},1fr);column-gap:.35rem;row-gap:2.1rem;padding-top:2rem;max-width:22rem;margin:0 auto">${Array.from({length: MAX + 1}, (_, n) => tile(n)).join("")}</div>
-        <p class="sub" style="text-align:center">${back ? "⬅️" : "➡️"} Tap the number where Kingston lands</p>
-        <button class="btn ghost" id="hear">🔊 Hear it</button><p class="feedback" id="fb" aria-live="polite"></p></div>`);
-    const tiles = [...app.querySelectorAll(".hoptile")], put = n => tiles.forEach(t => t.querySelector(".hoproo").style.display = +t.dataset.n === n ? "" : "none");
-    const hopShow = done => { for (let k = 1; k <= hops; k++) later(() => { const n = back ? start - k : start + k; put(n); tiles[n].style.background = "#FFE9A8"; speak(NUMW[k] || String(k)); buzz(8); try { SFX.pop && SFX.pop(); } catch(e){} }, k*650); later(done, hops*650 + 500); };
-    $("hear").onclick = () => speak(q);
-    speak(round === 1 ? `G'day! Kingston here. Let's hop along the numbers! ${q}` : q, null, round === 1 ? {beast: "K"} : undefined);
-    tiles.forEach(el => el.onclick = () => {
-      const n = +el.dataset.n;
-      if (n === ans){ if (tries === 0) score++; tiles.forEach(t => t.disabled = true); el.style.background = "#B8F0B0";
-        $("fb").textContent = `✅ Yes! ${start} ${back ? "take away" : "add"} ${hops} is ${ans}!`;
-        hopShow(() => { speak(`Boing! ${start} ${back ? "take away" : "add"} ${hops} makes ${NUMW[ans] || ans}!`); try { confetti && confetti(); } catch(e){} later(next, 2200); }); }
-      else { tries++; el.disabled = true; el.style.opacity = ".35";
-        const hint = tries >= 2 ? "Let's count the hops together!" : "Not quite! Count each hop from where Kingston is.";
-        $("fb").textContent = hint; speak(hint);
-        if (tries >= 2){ tiles.forEach(t => t.disabled = true); hopShow(() => { put(start); tiles.forEach(t => { t.style.background = "#fff"; t.disabled = +t.dataset.n === n; }); speak(`So, where does Kingston land?`); }); } } });
+    round++; tries = 0; locked = false;
+    back = lvl > 1 && Math.random() < 0.4; hops = ri(1, lvl === 1 ? 4 : lvl === 2 ? 5 : 8);
+    start = back ? ri(hops, MAX) : ri(0, MAX - hops); ans = back ? start - hops : start + hops;
+    $("kar").textContent = `${round} of ${ROUNDS} · Level ${lvl}`; $("kaq").textContent = q(); $("fb").textContent = "";
+    app.querySelectorAll(".kanum").forEach(b => { b.disabled = false; b.className = "kanum" + (+b.dataset.n === start ? " here" : ""); });
+    hopQ = []; place(start); if (roo) roo.emote = {k: "wave", t0: performance.now()/1000};
+    host(round === 1 ? `G'day! Kingston here. Let's hop along the numbers! ${q()}` : q(), null, {beast: "K"});
   };
+  app.querySelectorAll(".kanum").forEach(el => el.onclick = () => {
+    if (locked) return; const n = +el.dataset.n;
+    if (n === ans){ locked = true; if (tries === 0) score++; $("kast").textContent = `⭐ ${score}`; app.querySelectorAll(".kanum").forEach(t => t.disabled = true); el.classList.add("yes");
+      $("fb").textContent = `✅ Yes! ${start} ${back ? "take away" : "add"} ${hops} is ${ans}!`;
+      hopShow(() => { if (roo) roo.emote = {k: "win", t0: performance.now()/1000}; try { confetti && confetti(); } catch(e){} host(`Boing! ${start} ${back ? "take away" : "add"} ${hops} makes ${NUMW[ans] || ans}!`, () => later(next, 900), {beast: "K"}); }); }
+    else { tries++; el.disabled = true; el.classList.add("no"); if (roo) roo.emote = {k: "lose", t0: performance.now()/1000};
+      const hint = tries >= 2 ? "Let's count the hops together!" : "Not quite! Count each hop from where Kingston is.";
+      $("fb").textContent = hint; host(hint, null, {beast: "K"});
+      if (tries >= 2){ locked = true; hopShow(() => { place(start); locked = false; host("So, where does Kingston land?", null, {beast: "K"}); }); } } });
+  $("hear").onclick = () => host(q(), null, {beast: "K"});
   next();
 }
 
