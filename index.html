@@ -3009,24 +3009,49 @@ const KIT_GREENS = ["#3F8A32","#4C9E3D","#58A843","#357A2D","#6DB04A"];
 function kitGrass(G, n, spot, H, colours){ const T3 = G.T3, g = new T3.ConeGeometry(0.035, 0.34, 3); g.translate(0, 0.17, 0); const R = G.rand, cols = colours || KIT_GREENS, list = [];
   for (let k = 0; k < n*3 && list.length < n; k++){ const p = spot(); if (!p) continue; const [x, z] = p; list.push({x, y: H ? H(x, z) : 0, z, ry: R()*6.28, rz: (R() - .5)*0.5, s: 0.7 + R()*0.8, c: cols[Math.floor(R()*cols.length)]}); }
   return kitInst(G, g, new T3.MeshLambertMaterial({color: "#ffffff"}), list, false); }
-function kitTrees(G, spots, H, opts){ const T3 = G.T3, R = G.rand, o = opts || {}, trunks = [], crowns = [], pines = [], pineTrunks = [], snow = [];
+// Meshy props as instanced models (one draw call per mesh, however many copies). list items: {x, y, z, ry, s = height}. Primitives in o.hide vanish once it loads.
+function propGLTF(T3, name){ return gltfLoader().then(() => PROP_BUF[name] || (PROP_BUF[name] = fetch(`/props/${name}.glb`).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+  .then(buf => new Promise((res, rej) => new T3.GLTFLoader().parse(buf, "", res, rej)))
+  .then(gl => { gl.scene.traverse(x => { if (x.isMesh && x.material){ x.material.metalness = 0; x.material.roughness = 0.8; if (x.material.map) x.material.map.encoding = T3.LinearEncoding; x.material.needsUpdate = true; } }); return gl; }))); }
+function kitModel(G, name, list, o = {}){
+  const T3 = G.T3; list = list.filter(Boolean); if (!list.length) return;
+  propGLTF(T3, name).then(gl => {
+    const root = gl.scene; root.updateMatrixWorld(true);
+    const bb = new T3.Box3().setFromObject(root), sz = bb.getSize(new T3.Vector3()), k = 1/Math.max(0.001, o.byWidth ? Math.max(sz.x, sz.z) : sz.y);
+    const norm = new T3.Matrix4().makeScale(k, k, k).multiply(new T3.Matrix4().makeTranslation(-(bb.min.x + bb.max.x)/2, -bb.min.y, -(bb.min.z + bb.max.z)/2));
+    const d = new T3.Object3D(), c = new T3.Color();
+    root.traverse(m => { if (!m.isMesh) return;
+      const geo = m.geometry.clone(); geo.applyMatrix4(new T3.Matrix4().multiplyMatrices(norm, m.matrixWorld));
+      const im = new T3.InstancedMesh(geo, m.material, list.length);
+      list.forEach((p, i) => { d.position.set(p.x, p.y || 0, p.z); d.rotation.set(0, p.ry || 0, 0); const sc = p.s || 1; d.scale.set(sc*(p.sx || 1), sc*(p.sy || 1), sc*(p.sz || 1)); d.updateMatrix(); im.setMatrixAt(i, d.matrix); if (p.c) im.setColorAt(i, c.set(p.c)); });
+      im.instanceMatrix.needsUpdate = true; if (im.instanceColor) im.instanceColor.needsUpdate = true;
+      im.castShadow = o.shadow !== false; im.receiveShadow = true; im.frustumCulled = false; G.scene.add(im); });
+    (o.hide || []).forEach(p => { if (p) p.visible = false; });
+  }).catch(() => {});
+}
+function kitTrees(G, spots, H, opts){ const T3 = G.T3, R = G.rand, o = opts || {}, trunks = [], crowns = [], pines = [], pineTrunks = [], snow = [], bTrunks = [], bCrowns = [], oaks = [], pineM = [];
   spots.forEach(([x, z, s0]) => { const s = s0 || (0.8 + R()*0.8), h = H ? H(x, z) : 0;
-    if (o.pine || R() < (o.pineShare ?? 0.3)){ pineTrunks.push({x, y: h + 0.3*s, z, s}); for (let j = 0; j < 3; j++){ const q = s*(1.05 - j*0.27); pines.push({x, y: h + (0.85 + j*0.5)*s, z, ry: R()*6.28, s: q, c: j ? "#2E7D32" : "#276B2B"}); if (o.snowy) snow.push({x, y: h + (1.12 + j*0.5)*s, z, ry: R()*6.28, s: q*0.62}); } }
-    else { trunks.push({x, y: h + 0.45*s, z, s}); const blossom = R() < (o.blossom ?? 0.12);
-      for (let j = 0; j < 4; j++){ const a = j*1.7 + R(); crowns.push({x: x + (j ? Math.cos(a)*0.35*s : 0), y: h + (1.25 + (j ? R()*0.3 - 0.1 : 0.2))*s, z: z + (j ? Math.sin(a)*0.35*s : 0), s: s*(j ? 0.55 : 0.75), c: blossom ? (j % 2 ? "#F7B7D0" : "#F497C4") : ["#4C9E3D","#3A8A33","#62AE45","#44963A"][(j + Math.floor(R()*4)) % 4]}); } } });
-  kitInst(G, new T3.CylinderGeometry(0.1, 0.16, 0.9, 7), new T3.MeshLambertMaterial({color: "#7A5230"}), trunks, true);
-  kitInst(G, new T3.IcosahedronGeometry(0.75, 1), new T3.MeshLambertMaterial({color: "#ffffff"}), crowns, true);
-  kitInst(G, new T3.CylinderGeometry(0.07, 0.1, 0.6, 6), new T3.MeshLambertMaterial({color: "#6B4526"}), pineTrunks, true);
-  kitInst(G, new T3.ConeGeometry(0.62, 1.05, 8), new T3.MeshLambertMaterial({color: "#ffffff"}), pines, true);
-  kitInst(G, new T3.ConeGeometry(0.62, 0.5, 8), new T3.MeshLambertMaterial({color: "#FFFFFF"}), snow, false); }
+    if (o.pine || R() < (o.pineShare ?? 0.3)){ pineTrunks.push({x, y: h + 0.3*s, z, s}); pineM.push({x, y: h - 0.05, z, ry: R()*6.28, s: s*2.5}); for (let j = 0; j < 3; j++){ const q = s*(1.05 - j*0.27); pines.push({x, y: h + (0.85 + j*0.5)*s, z, ry: R()*6.28, s: q, c: j ? "#2E7D32" : "#276B2B"}); if (o.snowy) snow.push({x, y: h + (1.12 + j*0.5)*s, z, ry: R()*6.28, s: q*0.62}); } }
+    else { const blossom = R() < (o.blossom ?? 0.12), T = blossom ? bTrunks : trunks, C = blossom ? bCrowns : crowns; T.push({x, y: h + 0.45*s, z, s}); if (!blossom) oaks.push({x, y: h - 0.05, z, ry: R()*6.28, s: s*2.3});
+      for (let j = 0; j < 4; j++){ const a = j*1.7 + R(); C.push({x: x + (j ? Math.cos(a)*0.35*s : 0), y: h + (1.25 + (j ? R()*0.3 - 0.1 : 0.2))*s, z: z + (j ? Math.sin(a)*0.35*s : 0), s: s*(j ? 0.55 : 0.75), c: blossom ? (j % 2 ? "#F7B7D0" : "#F497C4") : ["#4C9E3D","#3A8A33","#62AE45","#44963A"][(j + Math.floor(R()*4)) % 4]}); } } });
+  const trunkM = () => new T3.MeshLambertMaterial({color: "#7A5230"}), crownG = () => new T3.IcosahedronGeometry(0.75, 1);
+  const oT = kitInst(G, new T3.CylinderGeometry(0.1, 0.16, 0.9, 7), trunkM(), trunks, true), oC = kitInst(G, crownG(), new T3.MeshLambertMaterial({color: "#ffffff"}), crowns, true);
+  kitInst(G, new T3.CylinderGeometry(0.1, 0.16, 0.9, 7), trunkM(), bTrunks, true); kitInst(G, crownG(), new T3.MeshLambertMaterial({color: "#ffffff"}), bCrowns, true);
+  const pT = kitInst(G, new T3.CylinderGeometry(0.07, 0.1, 0.6, 6), new T3.MeshLambertMaterial({color: "#6B4526"}), pineTrunks, true);
+  const pC = kitInst(G, new T3.ConeGeometry(0.62, 1.05, 8), new T3.MeshLambertMaterial({color: "#ffffff"}), pines, true);
+  const pS = kitInst(G, new T3.ConeGeometry(0.62, 0.5, 8), new T3.MeshLambertMaterial({color: "#FFFFFF"}), snow, false);
+  kitModel(G, "oak", oaks, {hide: [oT, oC]}); kitModel(G, o.snowy ? "snowpine" : "pine", pineM, {hide: [pT, pC, pS]}); }
 function kitFlowers(G, centres, H){ const T3 = G.T3, R = G.rand, stems = [], heads = [], cols = ["#E63946","#FFD166","#F497C4","#FFFFFF","#6A4C93","#F08A24","#3A86FF"];
   centres.forEach(([cx, cz], k) => { const colr = cols[k % cols.length]; for (let j = 0; j < 7; j++){ const x = cx + (R() - .5)*1.3, z = cz + (R() - .5)*1.3, h = H ? H(x, z) : 0; stems.push({x, y: h + 0.13, z}); heads.push({x, y: h + 0.28, z, s: 0.8 + R()*0.5, c: colr}); } });
   kitInst(G, new T3.CylinderGeometry(0.012, 0.012, 0.26, 4), new T3.MeshLambertMaterial({color: "#3E8E34"}), stems, false);
   kitInst(G, new T3.IcosahedronGeometry(0.07, 0), new T3.MeshLambertMaterial({color: "#ffffff"}), heads, false); }
-function kitBushes(G, spots, H){ const T3 = G.T3, R = G.rand;
-  kitInst(G, new T3.IcosahedronGeometry(0.34, 1), new T3.MeshLambertMaterial({color: "#ffffff"}), spots.map(([x, z]) => ({x, y: (H ? H(x, z) : 0) + 0.2, z, sx: 1 + R()*0.6, sy: 0.7 + R()*0.3, sz: 1 + R()*0.5, c: ["#4C9E3D","#44963A","#6DB04A"][Math.floor(R()*3)]})), true); }
+function kitBushes(G, spots, H){ const T3 = G.T3, R = G.rand, L = spots.map(([x, z]) => ({x, y: (H ? H(x, z) : 0) + 0.2, z, sx: 1 + R()*0.6, sy: 0.7 + R()*0.3, sz: 1 + R()*0.5, c: ["#4C9E3D","#44963A","#6DB04A"][Math.floor(R()*3)]}));
+  const p = kitInst(G, new T3.IcosahedronGeometry(0.34, 1), new T3.MeshLambertMaterial({color: "#ffffff"}), L, true);
+  kitModel(G, "bush", L.map(q => ({x: q.x, y: q.y - 0.22, z: q.z, ry: R()*6.28, s: 0.5*q.sy, sx: q.sx, sz: q.sz})), {hide: [p]}); }
 function kitRocks(G, spots, H, colours){ const T3 = G.T3, R = G.rand, cols = colours || ["#9A9A94","#B5B4AC","#8C8F99"];
-  kitInst(G, new T3.DodecahedronGeometry(0.3, 0), new T3.MeshLambertMaterial({color: "#ffffff"}), spots.map(([x, z, s]) => ({x, y: (H ? H(x, z) : 0) + 0.08, z, ry: R()*3, rx: R(), sx: (s||1)*(0.6 + R()*1.6), sy: (s||1)*(0.4 + R()*0.7), sz: (s||1)*(0.6 + R()*1.2), c: cols[Math.floor(R()*cols.length)]})), true); }
+  const L = spots.map(([x, z, s]) => ({x, y: (H ? H(x, z) : 0) + 0.08, z, ry: R()*3, rx: R(), sx: (s||1)*(0.6 + R()*1.6), sy: (s||1)*(0.4 + R()*0.7), sz: (s||1)*(0.6 + R()*1.2), c: cols[Math.floor(R()*cols.length)]}));
+  const p = kitInst(G, new T3.DodecahedronGeometry(0.3, 0), new T3.MeshLambertMaterial({color: "#ffffff"}), L, true);
+  if (!colours) kitModel(G, "rock", L.map(q => ({x: q.x, y: q.y - 0.12, z: q.z, ry: q.ry, s: 0.5*q.sy, sx: q.sx/q.sy*0.9, sz: q.sz/q.sy*0.9})), {hide: [p]}); }
 function kitSky(G, o){
   const T3 = G.T3, R = G.rand, sc = G.scene, opt = o || {}, cx = opt.cx || 0, cz = opt.cz || 0;
   const group = new T3.Group(); sc.add(group);
@@ -5221,6 +5246,7 @@ function hunt3dPlay(me, mi, opt){
       for (let i = 0; i < pos.length; i += 3){ const x = pos[i], z = pos[i+2], h = H(x, z); pos[i+1] = h; colour(c, x, z, h); cols[i] = c.r; cols[i+1] = c.g; cols[i+2] = c.b; }
       geo.setAttribute("color", new T3.Float32BufferAttribute(cols, 3)); geo.computeVertexNormals();
       const ground = new T3.Mesh(geo, new T3.MeshLambertMaterial({vertexColors: true})); ground.receiveShadow = true; scene.add(ground); };
+    const grab = fn => { const n0 = scene.children.length; fn(); return scene.children.slice(n0); };
     const spot = (lo, hi, pad, H) => { for (let k = 0; k < 40; k++){ const x = (R()*2 - 1)*hi, z = (R()*2 - 1)*hi; if (Math.max(Math.abs(x), Math.abs(z)) < lo) continue; if (!inBlock(x, z, pad || 0.8) && !keepOut(x, z) && !reservedHit(x, z, 0) && !((pad || 0) >= 1.5 && noBuild(x, z))) return [x, z]; } return null; };
     const many = (n, fn) => { const out = []; for (let k = 0; k < n; k++){ const v = fn(k); if (v) out.push(v); } return out; };
     let H = () => 0, anim = () => {}, spawn = [0, 0]; const setH = f => { H = f; };
@@ -5327,16 +5353,17 @@ function hunt3dPlay(me, mi, opt){
           FROGS.push({g: fg, bd, pad, from: pad, to: pad, t: 1, wait: 2 + R()*6}); }
         kitInst(G, new T3.SphereGeometry(0.11, 8, 6), mat("#F497C4"), stones.filter((s, k) => k % 3 === 0).map(([x, z]) => ({x: x + 0.3, y: LAKE.surf + 0.12, z: z - 0.2})), false); }
       // ---- the village square: well, market stalls, bunting and a signpost
-      { const y = H(0, 0); add(new T3.CylinderGeometry(1, 1.05, 0.9, 16), mat("#A8A29A"), 0, y + 0.45, 0, true); add(new T3.CylinderGeometry(0.82, 0.82, 0.05, 16), new T3.MeshPhongMaterial({color: "#2F7FB0", shininess: 80}), 0, y + 0.72, 0, false);
+      { const y = H(0, 0); const wellP = grab(() => { add(new T3.CylinderGeometry(1, 1.05, 0.9, 16), mat("#A8A29A"), 0, y + 0.45, 0, true); add(new T3.CylinderGeometry(0.82, 0.82, 0.05, 16), new T3.MeshPhongMaterial({color: "#2F7FB0", shininess: 80}), 0, y + 0.72, 0, false);
         [-0.85, 0.85].forEach(dx => add(new T3.BoxGeometry(0.14, 1.9, 0.14), mat("#7A5230"), dx, y + 1.6, 0, true)); add(new T3.BoxGeometry(1.9, 0.1, 0.1), mat("#7A5230"), 0, y + 2.3, 0, false);
-        const wr = add(new T3.ConeGeometry(1.45, 0.8, 4), mat("#C8323E"), 0, y + 2.85, 0, true); wr.rotation.y = Math.PI/4; add(new T3.CylinderGeometry(0.16, 0.13, 0.25, 10), mat("#8D5B3C"), 0, y + 1.8, 0, false); circ(0, 0, 1.05);
+        const wr = add(new T3.ConeGeometry(1.45, 0.8, 4), mat("#C8323E"), 0, y + 2.85, 0, true); wr.rotation.y = Math.PI/4; add(new T3.CylinderGeometry(0.16, 0.13, 0.25, 10), mat("#8D5B3C"), 0, y + 1.8, 0, false); }); circ(0, 0, 1.05); kitModel(G, "well", [{x: 0, y, z: 0, s: 2.4}], {byWidth: true, hide: wellP});
         const stall = (x, z, cA, cB, goods) => { const yy = H(x, z), g = new T3.Group(); g.position.set(x, yy, z); g.rotation.y = Math.atan2(-x, -z); scene.add(g); const P = (geo, m, px, py, pz) => { const o = new T3.Mesh(geo, m); o.position.set(px, py, pz); o.castShadow = true; o.receiveShadow = true; g.add(o); return o; };
           P(new T3.BoxGeometry(2.4, 0.9, 1), mat("#C98F4A"), 0, 0.45, 0); [-1.1, 1.1].forEach(dx => P(new T3.BoxGeometry(0.1, 2.2, 0.1), mat("#7A5230"), dx, 1.1, -0.45));
           const aw = P(new T3.BoxGeometry(2.7, 0.08, 1.5), new T3.MeshLambertMaterial({map: cvsTex(256, 64, (g2) => { for (let k = 0; k < 8; k++){ g2.fillStyle = k % 2 ? cB : cA; g2.fillRect(k*32, 0, 32, 64); } })}), 0, 2.15, 0.1); aw.rotation.x = 0.25;
-          goods.forEach((gc, k) => P(new T3.SphereGeometry(0.16, 10, 8), mat(gc), -0.8 + (k % 6)*0.32, 1.02, -0.15 + Math.floor(k/6)*0.3)); box(x, z, 2.2, 2.2); };
+          goods.forEach((gc, k) => P(new T3.SphereGeometry(0.16, 10, 8), mat(gc), -0.8 + (k % 6)*0.32, 1.02, -0.15 + Math.floor(k/6)*0.3)); box(x, z, 2.2, 2.2); kitModel(G, "stall", [{x, y: yy, z, ry: g.rotation.y, s: 2.7}], {byWidth: true, hide: [g]}); };
         stall(7.5, -2.7, "#E63946", "#FFFFFF", ["#E63946", "#E63946", "#FFD166", "#F08A24", "#06D6A0", "#E63946", "#FFD166", "#F08A24", "#F08A24", "#06D6A0", "#E63946", "#FFD166"]);
         stall(-5.1, -6.1, "#3A86FF", "#FFFFFF", ["#F497C4", "#FFD166", "#6A4C93", "#F497C4", "#FFFFFF", "#E63946", "#FFD166", "#F497C4", "#6A4C93", "#FFFFFF", "#F497C4", "#FFD166"]);
         stall(-7.5, 2.7, "#06D6A0", "#FFFFFF", ["#8D5B3C", "#E7CF98", "#8D5B3C", "#E7CF98", "#FFF3E0", "#8D5B3C", "#E7CF98", "#FFF3E0", "#8D5B3C", "#E7CF98", "#8D5B3C", "#FFF3E0"]);
+        [[4.6, 5.2], [2.2, -6.6], [-6.4, -1.2]].forEach(([bx, bz]) => { circ(bx, bz, 0.8); kitModel(G, "bench", [{x: bx, y: H(bx, bz), z: bz, ry: Math.atan2(-bx, -bz), s: 0.95}]); });
         // bunting round the square
         const poles = []; for (let k = 0; k < 10; k++){ const a = k/10*TAU + 0.3, x = Math.cos(a)*9.3, z = Math.sin(a)*9.3; poles.push([x, z, H(x, z)]); }
         kitInst(G, new T3.CylinderGeometry(0.05, 0.06, 3.4, 6), mat("#FFFFFF"), poles.map(([x, z, yy]) => ({x, y: yy + 1.7, z})), true);
@@ -5394,11 +5421,11 @@ function hunt3dPlay(me, mi, opt){
       const ball = {x: PITCH.x, z: PITCH.z, y: 0, vx: 0, vz: 0, vy: 0, cool: 0, reset: 0, scored: 0}; let goals = 0;
       const resetBall = () => Object.assign(ball, {x: PITCH.x, z: PITCH.z, y: 1.5, vx: 0, vz: 0, vy: 0, scored: 0, reset: 0});
       // ---- Windmill Hill: a bigger windmill and the zip wire down to the lake
-      { const [x0, z0] = HILL, y0 = H(x0, z0); add(new T3.CylinderGeometry(1.3, 1.9, 5.6, 14), mat("#F3E9FF"), x0, y0 + 2.8, z0, true); add(new T3.ConeGeometry(1.8, 1.8, 14), mat("#6A4C93"), x0, y0 + 6.5, z0, true); circ(x0, z0, 2);
+      { const [x0, z0] = HILL, y0 = H(x0, z0); let sails; const millP = grab(() => { add(new T3.CylinderGeometry(1.3, 1.9, 5.6, 14), mat("#F3E9FF"), x0, y0 + 2.8, z0, true); add(new T3.ConeGeometry(1.8, 1.8, 14), mat("#6A4C93"), x0, y0 + 6.5, z0, true); circ(x0, z0, 2);
         add(new T3.BoxGeometry(0.9, 1.6, 0.1), mat("#7A4A24"), x0, y0 + 0.8, z0 + 1.85, false); [2.3, 4].forEach(h2 => add(new T3.BoxGeometry(0.5, 0.5, 0.1), new T3.MeshBasicMaterial({color: "#FFE9A0"}), x0, y0 + h2 + 0.4, z0 + 1.62 - h2*0.06, false));
-        const sails = new T3.Group(); sails.position.set(x0, y0 + 5.2, z0 + 1.75); scene.add(sails);
+        sails = new T3.Group(); sails.position.set(x0, y0 + 5.2, z0 + 1.75); scene.add(sails);
         for (let k = 0; k < 4; k++){ const a = k*Math.PI/2, arm = new T3.Mesh(new T3.BoxGeometry(0.16, 4, 0.08), mat("#8D5B3C")); arm.position.set(Math.sin(a)*2, Math.cos(a)*2, 0); arm.rotation.z = -a; sails.add(arm);
-          const cl = new T3.Mesh(new T3.BoxGeometry(0.9, 3.2, 0.03), mat(k % 2 ? "#FFFFFF" : "#F497C4")); cl.position.set(Math.sin(a)*2.1 + Math.cos(a)*0.5, Math.cos(a)*2.1 - Math.sin(a)*0.5, 0.05); cl.rotation.z = -a; sails.add(cl); }
+          const cl = new T3.Mesh(new T3.BoxGeometry(0.9, 3.2, 0.03), mat(k % 2 ? "#FFFFFF" : "#F497C4")); cl.position.set(Math.sin(a)*2.1 + Math.cos(a)*0.5, Math.cos(a)*2.1 - Math.sin(a)*0.5, 0.05); cl.rotation.z = -a; sails.add(cl); } }); kitModel(G, "windmill", [{x: x0, y: y0 - 0.1, z: z0, s: 8.6}], {hide: millP});
         anim = (a0 => (dt, now) => { a0(dt, now); sails.rotation.z = -now/1000; })(anim);
         const by = H(x0 - 3, z0 + 3); add(new T3.BoxGeometry(1.6, 0.1, 0.5), mat("#8D5B3C"), x0 - 3, by + 0.5, z0 + 3, true); box(x0 - 3, z0 + 3, 1.6, 0.5); }
       const za = {x: ZA[0], z: ZA[1], y: H(ZA[0], ZA[1]) + 3.4}, zb = {x: ZB[0], z: ZB[1], y: H(ZB[0], ZB[1]) + 2.4}; if (za.y < zb.y + 2) za.y = zb.y + 2;
@@ -5446,11 +5473,11 @@ function hunt3dPlay(me, mi, opt){
       const flies = Array.from({length: 16}, (_, k) => { const g = new T3.Group(), c = RB[k % 7], wm = new T3.MeshLambertMaterial({color: c, side: T3.DoubleSide}); const wl = new T3.Mesh(new T3.PlaneGeometry(0.22, 0.16), wm), wr2 = new T3.Mesh(new T3.PlaneGeometry(0.22, 0.16), wm); wl.position.x = -0.11; wr2.position.x = 0.11; g.add(wl); g.add(wr2); scene.add(g);
         return {g, wl, wr: wr2, hx: FLOW.x0 + 2 + R()*(FLOW.x1 - FLOW.x0 - 4), hz: FLOW.z0 + 2 + R()*(FLOW.z1 - FLOW.z0 - 4), a: R()*6, b: 0.3 + R()*0.4, fx: 0, fy: 0, fz: 0}; });
       // ---- the farm, with a sheep field
-      { const [fx, fz] = FARM, y = H(fx, fz); add(new T3.BoxGeometry(6, 4, 5), mat("#C8323E"), fx, y + 2, fz, true); const rf = add(new T3.ConeGeometry(4.6, 2.4, 4), mat("#5A3A1A"), fx, y + 5.2, fz, true); rf.rotation.y = Math.PI/4; rf.scale.set(1, 1, 0.8);
-        add(new T3.BoxGeometry(2.4, 2.8, 0.1), mat("#FFFFFF"), fx, y + 1.4, fz + 2.52, false); box(fx, fz, 6.4, 5.4);
+      { const [fx, fz] = FARM, y = H(fx, fz); const barnP = grab(() => { add(new T3.BoxGeometry(6, 4, 5), mat("#C8323E"), fx, y + 2, fz, true); const rf = add(new T3.ConeGeometry(4.6, 2.4, 4), mat("#5A3A1A"), fx, y + 5.2, fz, true); rf.rotation.y = Math.PI/4; rf.scale.set(1, 1, 0.8);
+        add(new T3.BoxGeometry(2.4, 2.8, 0.1), mat("#FFFFFF"), fx, y + 1.4, fz + 2.52, false); }); box(fx, fz, 6.4, 5.4); kitModel(G, "barn", [{x: fx, y: y - 0.05, z: fz, s: 6.6}], {byWidth: true, hide: barnP});
         const crops = []; for (let row = 0; row < 7; row++) for (let k = 0; k < 16; k++){ const x = fx - 14 + k*0.9, z = fz + 6 + row*1.4; crops.push({x, y: H(x, z) + 0.35, z, c: row % 2 ? "#E9C46A" : "#6DB04A", s: 0.8 + R()*0.3}); }
         kitInst(G, new T3.ConeGeometry(0.22, 0.8, 5), new T3.MeshLambertMaterial({color: "#ffffff"}), crops, false);
-        kitInst(G, new T3.CylinderGeometry(0.55, 0.6, 0.9, 12), mat("#E7CF98"), [[-5, -4], [-6, -3], [6, -4], [7, 3]].map(([dx, dz]) => { circ(fx + dx, fz + dz, 0.6); return {x: fx + dx, y: H(fx + dx, fz + dz) + 0.45, z: fz + dz}; }), true);
+        { const HS = [[-5, -4], [-6, -3], [6, -4], [7, 3]].map(([dx, dz]) => { circ(fx + dx, fz + dz, 0.6); return {x: fx + dx, y: H(fx + dx, fz + dz) + 0.45, z: fz + dz}; }); const hp = kitInst(G, new T3.CylinderGeometry(0.55, 0.6, 0.9, 12), mat("#E7CF98"), HS, true); kitModel(G, "haystack", HS.map(p => ({x: p.x, y: p.y - 0.5, z: p.z, ry: R()*6.28, s: 1.3})), {byWidth: true, hide: [hp]}); }
         const sx = fx - 6, sz = fz + 10, sy = H(sx, sz); add(new T3.CylinderGeometry(0.05, 0.05, 2, 6), mat("#6B4526"), sx, sy + 1, sz, false); add(new T3.BoxGeometry(1.4, 0.08, 0.08), mat("#6B4526"), sx, sy + 1.4, sz, false); add(new T3.SphereGeometry(0.22, 10, 8), mat("#E7CF98"), sx, sy + 2.1, sz, false); add(new T3.ConeGeometry(0.35, 0.3, 10), mat("#C9992A"), sx, sy + 2.35, sz, false); circ(sx, sz, 0.4);
         const posts = []; const side = (x0, z0, x1, z1) => { const L = Math.hypot(x1 - x0, z1 - z0), n = Math.ceil(L/1.4); for (let k = 0; k <= n; k++){ const x = x0 + (x1 - x0)*k/n, z = z0 + (z1 - z0)*k/n; posts.push({x, y: H(x, z) + 0.45, z}); }
           const mx = (x0 + x1)/2, mz = (z0 + z1)/2, my = H(mx, mz); [0.35, 0.7].forEach(h2 => { const rl = add(new T3.BoxGeometry(Math.abs(x1 - x0) + 0.08, 0.08, Math.abs(z1 - z0) + 0.08), mat("#C98F4A"), mx, my + h2, mz, false); });
@@ -5485,10 +5512,10 @@ function hunt3dPlay(me, mi, opt){
       kitFlowers(G, many(420, () => rnd(0.3)), H);
       kitGrass(G, 22000, () => { const x = (R()*2 - 1)*(W + 4), z = (R()*2 - 1)*(W + 4); return lushOK(x, z, -0.4) ? [x, z] : null; }, H);
       kitRocks(G, many(240, () => rnd(0.5)), H);
-      { const cap = new T3.SphereGeometry(0.16, 12, 8, 0, TAU, 0, Math.PI/2), ms = many(150, () => rnd(0.4)); kitInst(G, new T3.CylinderGeometry(0.05, 0.07, 0.2, 8), mat("#FFF8E7"), ms.map(([x, z]) => ({x, y: H(x, z) + 0.1, z})), false); kitInst(G, cap, new T3.MeshLambertMaterial({color: "#ffffff"}), ms.map(([x, z]) => ({x, y: H(x, z) + 0.19, z, c: R() < .7 ? "#E63946" : "#F08A24"})), false); }
+      { const cap = new T3.SphereGeometry(0.16, 12, 8, 0, TAU, 0, Math.PI/2), ms = many(150, () => rnd(0.4)); const m1 = kitInst(G, new T3.CylinderGeometry(0.05, 0.07, 0.2, 8), mat("#FFF8E7"), ms.map(([x, z]) => ({x, y: H(x, z) + 0.1, z})), false), m2 = kitInst(G, cap, new T3.MeshLambertMaterial({color: "#ffffff"}), ms.map(([x, z]) => ({x, y: H(x, z) + 0.19, z, c: R() < .7 ? "#E63946" : "#F08A24"})), false); kitModel(G, "mushroom", ms.map(([x, z]) => ({x, y: H(x, z) - 0.02, z, ry: R()*6.28, s: 0.35 + R()*0.2})), {shadow: false, hide: [m1, m2]}); }
       // lamp posts along the paths
       { const lamps = []; segs.forEach(([ax, az, bx, bz], k) => { if (k % 3) return; const L = Math.hypot(bx - ax, bz - az) || 1, nx = -(bz - az)/L, nz = (bx - ax)/L, sd = k % 2 ? 1 : -1, x = ax + nx*1.5*sd, z = az + nz*1.5*sd; if (Math.hypot(x, z) < 11 || keepOut(x, z) || onPitch(x, z, 1) || inBlock(x, z, 0.8)) return; lamps.push([x, z, H(x, z)]); });
-        kitInst(G, new T3.CylinderGeometry(0.04, 0.05, 1.6, 6), mat("#2B2F45"), lamps.map(([x, z, y]) => ({x, y: y + 0.8, z})), true); kitInst(G, new T3.SphereGeometry(0.15, 10, 8), new T3.MeshBasicMaterial({color: "#FFE9A0"}), lamps.map(([x, z, y]) => ({x, y: y + 1.65, z})), false); }
+        const l1 = kitInst(G, new T3.CylinderGeometry(0.04, 0.05, 1.6, 6), mat("#2B2F45"), lamps.map(([x, z, y]) => ({x, y: y + 0.8, z})), true); kitInst(G, new T3.SphereGeometry(0.15, 10, 8), new T3.MeshBasicMaterial({color: "#FFE9A0"}), lamps.map(([x, z, y]) => ({x, y: y + 1.65, z})), false); kitModel(G, "lamp", lamps.map(([x, z, y]) => ({x, y: y - 0.02, z, ry: R()*6.28, s: 2.1})), {hide: [l1]}); }
       // far-off hills and Queen Quilla's castle on the horizon
       kitInst(G, new T3.IcosahedronGeometry(1, 1), new T3.MeshLambertMaterial({color: "#ffffff"}), Array.from({length: 30}, (_, k) => { const a = k/30*TAU + R()*0.1, r = W + 22 + R()*14, s = 12 + R()*10; return {x: Math.cos(a)*r, y: -s*0.35, z: Math.sin(a)*r, sx: s*1.4, sy: s*0.7, sz: s, ry: R()*6, c: ["#6DB04A", "#58A843", "#7BC25A", "#4C9E3D"][k % 4]}; }), false);
       { const cz0 = -W - 18; kitCastle(G, 8, 3, cz0, 2); }
@@ -5711,18 +5738,20 @@ function hunt3dPlay(me, mi, opt){
         BEASTS.filter(b => b.team !== "place").slice(0, 6).forEach((b, k) => { const fr = add(new T3.BoxGeometry(1.3, 1.3, 0.06), mat("#FFD166"), r.x - 6 + k*2.4, 1.6, r.z - 5.66, false); const pic = new T3.Mesh(new T3.BoxGeometry(1.05, 1.05, 0.07), new T3.MeshLambertMaterial({map: G.letterTex(b.l, hexOf(b))})); pic.position.set(r.x - 6 + k*2.4, 1.6, r.z - 5.63); scene.add(pic); });
         let noteT = 0; anim = (a0 => (dt, now) => { a0(dt, now); noteT += dt; if (noteT > 0.8){ noteT = 0; G.burst(r.x - 3, 1.4, r.z - 3, 3, ["#6A4C93", "#FFD166"], true); } })(anim); }
       // ---------- courtyard ----------
-      { const fz = 16; fountain = [0, fz]; add(new T3.CylinderGeometry(3, 3.2, 0.6, 28), mat("#CFC8DA"), 0, 0.3, fz, true); add(new T3.CylinderGeometry(2.7, 2.7, 0.05, 28), new T3.MeshPhongMaterial({color: "#5CC0F0", shininess: 100}), 0, 0.58, fz, false);
-        add(new T3.CylinderGeometry(0.35, 0.5, 1.6, 12), mat("#CFC8DA"), 0, 1.1, fz, true); add(new T3.CylinderGeometry(1.2, 0.9, 0.3, 20), mat("#CFC8DA"), 0, 1.95, fz, true); circ(0, fz, 3.3);
+      { const fz = 16; fountain = [0, fz]; const fP = grab(() => { add(new T3.CylinderGeometry(3, 3.2, 0.6, 28), mat("#CFC8DA"), 0, 0.3, fz, true); add(new T3.CylinderGeometry(2.7, 2.7, 0.05, 28), new T3.MeshPhongMaterial({color: "#5CC0F0", shininess: 100}), 0, 0.58, fz, false);
+        add(new T3.CylinderGeometry(0.35, 0.5, 1.6, 12), mat("#CFC8DA"), 0, 1.1, fz, true); add(new T3.CylinderGeometry(1.2, 0.9, 0.3, 20), mat("#CFC8DA"), 0, 1.95, fz, true); }); circ(0, fz, 3.3); kitModel(G, "fountain", [{x: 0, y: 0, z: fz, s: 6.6}], {byWidth: true, hide: fP});
         let tAcc = 0; anim = (a0 => (dt, now) => { a0(dt, now); tAcc += dt; if (tAcc > 0.12){ tAcc = 0; G.burst(0, 2.2, fz, 3, ["#BFE8FF", "#FFFFFF"], true); } })(anim);
         BEASTS.filter(b => b.team !== "place").slice(0, 12).forEach((b, k) => { const a = k/12*TAU, x = Math.cos(a)*7, z = fz + Math.sin(a)*7;
           add(new T3.BoxGeometry(0.9, 0.9, 0.9), mat("#E6E0EE"), x, 0.45, z, false); const st = new T3.Mesh(new T3.BoxGeometry(0.7, 0.8, 0.7), new T3.MeshLambertMaterial({map: G.letterTex(b.l, "#C9C2D6", "#6A6280")})); st.position.set(x, 1.3, z); st.rotation.y = -a + Math.PI/2; st.castShadow = true; scene.add(st); circ(x, z, 0.7); }); }
       const hedges = [];
       [[-24, 8], [24, 8], [-24, 26], [24, 26]].forEach(([gx, gz]) => { for (let k = -4; k <= 4; k++){ if (Math.abs(k) > 0) [[gx + k, gz - 4], [gx + k, gz + 4]].forEach(p => { hedges.push({x: p[0], y: 0.5, z: p[1]}); circ(p[0], p[1], 0.55); });
           [[gx - 4, gz + k], [gx + 4, gz + k]].forEach(p => { hedges.push({x: p[0], y: 0.5, z: p[1]}); circ(p[0], p[1], 0.55); }); }
-        kitFlowers(G, many(10, () => [gx + (R() - .5)*6, gz + (R() - .5)*6]), null); add(new T3.CylinderGeometry(0.2, 0.25, 1.5, 8), mat("#E6E0EE"), gx, 0.75, gz, true); add(new T3.SphereGeometry(0.4, 12, 10), new T3.MeshBasicMaterial({color: "#FFE9A0"}), gx, 1.7, gz, false); circ(gx, gz, 0.4); });
+        kitFlowers(G, many(10, () => [gx + (R() - .5)*6, gz + (R() - .5)*6]), null); kitModel(G, "rosearch", [{x: gx, y: 0, z: gz - 4, s: 2.8}, {x: gx, y: 0, z: gz + 4, s: 2.8}]); const tp = grab(() => { add(new T3.CylinderGeometry(0.2, 0.25, 1.5, 8), mat("#E6E0EE"), gx, 0.75, gz, true); add(new T3.SphereGeometry(0.4, 12, 10), new T3.MeshBasicMaterial({color: "#FFE9A0"}), gx, 1.7, gz, false); }); circ(gx, gz, 0.4); kitModel(G, "topiary", [{x: gx, y: 0, z: gz, ry: R()*6.28, s: 1.9}], {hide: tp}); });
       kitInst(G, new T3.BoxGeometry(1, 1, 1), mat("#3E8E34"), hedges, true);
-      [[-12, 38, "#E63946"], [-6, 40, "#3A86FF"], [6, 40, "#06D6A0"], [12, 38, "#F08A24"], [-18, 36, "#6A4C93"], [18, 36, "#FFD166"]].forEach(([x, z, c]) => { add(new T3.BoxGeometry(2.6, 1, 1.4), mat("#8D5B3C"), x, 0.5, z, true);
-        [-1.2, 1.2].forEach(dx => add(new T3.CylinderGeometry(0.06, 0.06, 2.4, 6), mat("#8D5B3C"), x + dx, 1.2, z - 0.6, false)); const aw = add(new T3.BoxGeometry(3, 0.1, 1.8), mat(c), x, 2.4, z - 0.2, true); aw.rotation.x = 0.2; box(x, z, 2.8, 1.6); });
+      [[-12, 38, "#E63946"], [-6, 40, "#3A86FF"], [6, 40, "#06D6A0"], [12, 38, "#F08A24"], [-18, 36, "#6A4C93"], [18, 36, "#FFD166"]].forEach(([x, z, c]) => { const sp = grab(() => { add(new T3.BoxGeometry(2.6, 1, 1.4), mat("#8D5B3C"), x, 0.5, z, true);
+        [-1.2, 1.2].forEach(dx => add(new T3.CylinderGeometry(0.06, 0.06, 2.4, 6), mat("#8D5B3C"), x + dx, 1.2, z - 0.6, false)); const aw = add(new T3.BoxGeometry(3, 0.1, 1.8), mat(c), x, 2.4, z - 0.2, true); aw.rotation.x = 0.2; }); box(x, z, 2.8, 1.6); kitModel(G, "stall", [{x, y: 0, z, ry: Math.PI, s: 3}], {byWidth: true, hide: sp}); });
+      [[-5, W - 4], [5, W - 4]].forEach(([x, z]) => { circ(x, z, 1); kitModel(G, "cannon", [{x, y: 0, z, ry: Math.PI, s: 2.2}], {byWidth: true}); });
+      { circ(-36, 32, 2); kitModel(G, "carriage", [{x: -36, y: 0, z: 32, ry: Math.PI/2, s: 2.6}]); }
       // stables (Hendrix!) and a training yard
       { const sx0 = -36, sz0 = 18; add(new T3.BoxGeometry(6, 3, 10), mat("#9B6B3E"), sx0, 1.5, sz0, true); const rf = add(new T3.BoxGeometry(7, 0.3, 11), mat("#5A3A1A"), sx0, 3.2, sz0, true); box(sx0, sz0, 6, 10);
         kitInst(G, new T3.CylinderGeometry(0.5, 0.5, 1, 12), mat("#E7CF98"), [[3.8, -3], [3.8, -1.8], [3.8, 3], [4.6, 2]].map(([dx, dz]) => { circ(sx0 + dx, sz0 + dz, 0.5); return {x: sx0 + dx, y: 0.5, z: sz0 + dz, rx: Math.PI/2}; }), true);
@@ -5731,7 +5760,7 @@ function hunt3dPlay(me, mi, opt){
         kitInst(G, new T3.BoxGeometry(0.15, 1, 0.15), mat("#8D5B3C"), posts, false);
         [[-2, 0], [2, 0], [0, 2.5]].forEach(([dx, dz]) => { add(new T3.CylinderGeometry(0.08, 0.08, 1.2, 6), mat("#6B4526"), tx0 + dx, 0.6, tz0 + dz, true); add(new T3.CylinderGeometry(0.6, 0.6, 0.1, 18), mat("#E63946"), tx0 + dx, 1.5, tz0 + dz, true).rotation.x = Math.PI/2; circ(tx0 + dx, tz0 + dz, 0.5); }); }
       kitTrees(G, many(40, () => spot(10, W - 3, 1.5)).filter(([x, z]) => !(z < -4 && Math.abs(x) < 26)).map(([x, z]) => { circ(x, z, 0.5); add(new T3.BoxGeometry(1.4, 0.6, 1.4), mat("#8D5B3C"), x, 0.3, z, false); return [x, z, 1]; }), () => 0.55, {pineShare: 0.4});
-      for (let z = 0; z <= W - 4; z += 6) [-3, 3].forEach(x => { add(new T3.CylinderGeometry(0.05, 0.06, 2.2, 6), mat("#2B2F45"), x, 1.1, z, false); add(new T3.SphereGeometry(0.16, 8, 6), new T3.MeshBasicMaterial({color: "#FFE9A0"}), x, 2.25, z, false); });
+      { const LP = [], lp = grab(() => { for (let z = 0; z <= W - 4; z += 6) [-3, 3].forEach(x => { LP.push({x, y: 0, z, ry: x < 0 ? Math.PI/2 : -Math.PI/2, s: 2.5}); add(new T3.CylinderGeometry(0.05, 0.06, 2.2, 6), mat("#2B2F45"), x, 1.1, z, false); add(new T3.SphereGeometry(0.16, 8, 6), new T3.MeshBasicMaterial({color: "#FFE9A0"}), x, 2.25, z, false); }); }); kitModel(G, "lamp", LP, {hide: lp}); }
       spawn = [0, W - 12];
     }
 
@@ -5826,11 +5855,11 @@ function hunt3dPlay(me, mi, opt){
       kitInst(G, new T3.BoxGeometry(0.7, 0.6, 0.7), mat("#3A86FF"), crates, true);
       kitInst(G, new T3.CylinderGeometry(0.08, 0.1, 0.4, 8), mat("#FFFFFF"), crates.flatMap(c => [[-0.15, -0.15], [0.15, -0.15], [-0.15, 0.15], [0.15, 0.15]].map(([dx, dz]) => ({x: c.x + dx, y: 0.8, z: c.z + dz}))), false);
       // water tower, cacti, rocks, tumbleweeds, lamp posts
-      { const wx = 22, wz = 18; [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => add(new T3.CylinderGeometry(0.12, 0.12, 5, 6), mat("#5A3A1A"), wx + a*1.3, 2.5, wz + b*1.3, true)); add(new T3.CylinderGeometry(2, 2, 2.4, 16), mat("#8D5B3C"), wx, 6.2, wz, true); add(new T3.ConeGeometry(2.2, 1, 16), mat("#5A3A1A"), wx, 7.9, wz, true); circ(wx, wz, 2); }
-      many(90, () => spot(14, W - 2, 1.2)).forEach(([x, z]) => { add(new T3.CylinderGeometry(0.28, 0.32, 2.2, 10), mat("#4E8F3A"), x, 1.1, z, true); [-1, 1].forEach(s => { if (R() < .7){ const a = add(new T3.CylinderGeometry(0.16, 0.16, 0.9, 8), mat("#4E8F3A"), x + s*0.45, 1.3 + R()*0.4, z, true); a.rotation.z = 0; add(new T3.CylinderGeometry(0.16, 0.16, 0.5, 8), mat("#4E8F3A"), x + s*0.3, 1.1, z, true).rotation.z = Math.PI/2; } }); circ(x, z, 0.5); });
+      { const wx = 22, wz = 18; const wp = grab(() => { [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => add(new T3.CylinderGeometry(0.12, 0.12, 5, 6), mat("#5A3A1A"), wx + a*1.3, 2.5, wz + b*1.3, true)); add(new T3.CylinderGeometry(2, 2, 2.4, 16), mat("#8D5B3C"), wx, 6.2, wz, true); add(new T3.ConeGeometry(2.2, 1, 16), mat("#5A3A1A"), wx, 7.9, wz, true); }); circ(wx, wz, 2); kitModel(G, "watertower", [{x: wx, y: 0, z: wz, s: 8.6}], {hide: wp}); }
+      { const CT = [], cp = grab(() => many(90, () => spot(14, W - 2, 1.2)).forEach(([x, z]) => { CT.push({x, y: 0, z, ry: R()*6.28, s: 2.2 + R()*0.9}); add(new T3.CylinderGeometry(0.28, 0.32, 2.2, 10), mat("#4E8F3A"), x, 1.1, z, true); [-1, 1].forEach(s => { if (R() < .7){ const a = add(new T3.CylinderGeometry(0.16, 0.16, 0.9, 8), mat("#4E8F3A"), x + s*0.45, 1.3 + R()*0.4, z, true); a.rotation.z = 0; add(new T3.CylinderGeometry(0.16, 0.16, 0.5, 8), mat("#4E8F3A"), x + s*0.3, 1.1, z, true).rotation.z = Math.PI/2; } }); circ(x, z, 0.5); })); kitModel(G, "cactus", CT, {hide: cp}); }
       kitRocks(G, many(180, () => spot(5, W, 0.8)), H, ["#C9955B", "#B07D48", "#D9B57E"]);
       kitGrass(G, 4200, () => spot(5, W + 3, 0.2), H, ["#A89A5A", "#B5A86A", "#8C8A4A"]);
-      for (let z = -W + 4; z <= W - 4; z += 8) [-3.1, 3.1].forEach(x => { add(new T3.CylinderGeometry(0.05, 0.06, 2.4, 6), mat("#2B2F45"), x, 1.2, z, true); add(new T3.SphereGeometry(0.18, 10, 8), new T3.MeshBasicMaterial({color: "#FFE9A0"}), x, 2.45, z, false); });
+      { const LP = [], lp = grab(() => { for (let z = -W + 4; z <= W - 4; z += 8) [-3.1, 3.1].forEach(x => { LP.push({x, y: 0, z, ry: x < 0 ? Math.PI/2 : -Math.PI/2, s: 2.7}); add(new T3.CylinderGeometry(0.05, 0.06, 2.4, 6), mat("#2B2F45"), x, 1.2, z, true); add(new T3.SphereGeometry(0.18, 10, 8), new T3.MeshBasicMaterial({color: "#FFE9A0"}), x, 2.45, z, false); }); }); kitModel(G, "lamp", LP, {hide: lp}); }
       const tumble = many(8, () => { const t = add(new T3.IcosahedronGeometry(0.45, 1), new T3.MeshLambertMaterial({color: "#A0783C", wireframe: true}), 0, 0.45, 0, false); return {t, z: (R() - .5)*W*1.6, sp: 1.5 + R()*1.5, x0: -W}; });
       bumpers.push(...tumble.map(o => o.t));
       anim = (a0 => (dt, now) => { a0(dt, now); tumble.forEach(o => { o.x0 += o.sp*dt; if (o.x0 > W) o.x0 = -W; o.t.position.set(o.x0, 0.45 + Math.abs(Math.sin(now/200 + o.z))*0.3, o.z); o.t.rotation.z -= o.sp*dt*2; }); })(anim);
@@ -5849,7 +5878,9 @@ function hunt3dPlay(me, mi, opt){
       { const mx = -34, mz = -34; add(new T3.BoxGeometry(10, 6, 6), mat("#A0703A"), mx, 3, mz - 2, true); add(new T3.BoxGeometry(3, 3.2, 0.3), mat("#1A120C"), mx, 1.6, mz + 1.05, false);
         [-1.7, 1.7].forEach(dx => add(new T3.BoxGeometry(0.3, 3.4, 0.4), mat("#6B4526"), mx + dx, 1.7, mz + 1.1, true)); add(new T3.BoxGeometry(3.8, 0.4, 0.4), mat("#6B4526"), mx, 3.4, mz + 1.1, true); box(mx, mz - 2, 10, 6);
         sign("GOLD MINE", 3, 0.6, "#6B4526", "#FFD166", mx, 4.2, mz + 1.2, 0);
-        [-0.5, 0.5].forEach(dx => add(new T3.BoxGeometry(0.1, 0.08, 8), mat("#8A8A8A"), mx + dx, 0.1, mz + 5, false)); add(new T3.BoxGeometry(1.4, 0.9, 1.8), mat("#5A5A5A"), mx, 0.7, mz + 4, true); kitInst(G, new T3.DodecahedronGeometry(0.22, 0), new T3.MeshLambertMaterial({color: "#FFD166", emissive: "#6A4A00"}), [0, 1, 2, 3, 4].map(k => ({x: mx - 0.4 + (k % 3)*0.4, y: 1.2 + Math.floor(k/3)*0.2, z: mz + 4 + (k % 2)*0.3})), false); box(mx, mz + 4, 1.4, 1.8); }
+        [-0.5, 0.5].forEach(dx => add(new T3.BoxGeometry(0.1, 0.08, 8), mat("#8A8A8A"), mx + dx, 0.1, mz + 5, false)); const mcP = grab(() => { add(new T3.BoxGeometry(1.4, 0.9, 1.8), mat("#5A5A5A"), mx, 0.7, mz + 4, true); kitInst(G, new T3.DodecahedronGeometry(0.22, 0), new T3.MeshLambertMaterial({color: "#FFD166", emissive: "#6A4A00"}), [0, 1, 2, 3, 4].map(k => ({x: mx - 0.4 + (k % 3)*0.4, y: 1.2 + Math.floor(k/3)*0.2, z: mz + 4 + (k % 2)*0.3})), false); }); box(mx, mz + 4, 1.4, 1.8); kitModel(G, "minecart", [{x: mx, y: 0.12, z: mz + 4, ry: Math.PI/2, s: 1.9}], {byWidth: true, hide: mcP});
+        [[mx + 6, mz + 3], [mx - 6, mz + 4]].forEach(([x, z]) => { circ(x, z, 0.9); kitModel(G, "crates", [{x, y: 0, z, ry: R()*6.28, s: 1.6}]); });
+        { circ(mx + 9, mz + 9, 2.2); kitModel(G, "wagon", [{x: mx + 9, y: 0, z: mz + 9, ry: 0.7, s: 3.6}], {byWidth: true}); } }
       // desert mesas on the outskirts
       many(8, () => { const a = R()*TAU, r = W - 6 + R()*3; const x = Math.cos(a)*r, z = Math.sin(a)*r; if (Math.abs(x) < 8 || inBlock(x, z, 3) || reservedHit(x, z, 6)) return null; return [x, z]; }).forEach(([x, z]) => { const w = 5 + R()*4, h = 4 + R()*4; add(new T3.CylinderGeometry(w*0.45, w*0.6, h, 7), mat("#B5703E"), x, h/2, z, true); add(new T3.CylinderGeometry(w*0.46, w*0.46, 0.4, 7), mat("#D9A45B"), x, h + 0.2, z, false); circ(x, z, w*0.6); });
       sign("CLAW CITY", 3.2, 0.8, "#5A3A1A", "#FFD166", 0, 3.3, W - 3, Math.PI); [-1.5, 1.5].forEach(x => add(new T3.CylinderGeometry(0.1, 0.1, 3.4, 6), mat("#5A3A1A"), x, 1.7, W - 3, true));
@@ -5868,10 +5899,11 @@ function hunt3dPlay(me, mi, opt){
       kitTrees(G, many(420, () => { const p = spot(5, W - 1, 1.4); if (!p) return null; circ(p[0], p[1], 0.45); return [p[0], p[1], 0.9 + R()*0.8]; }), H, {pine: true, snowy: true});
       const igloo = (x, z, s) => { const y = H(x, z); add(new T3.SphereGeometry(2*s, 22, 14, 0, TAU, 0, Math.PI/2), mat("#F4FAFF"), x, y, z, true); const tu = add(new T3.CylinderGeometry(0.75*s, 0.75*s, 1.4*s, 16, 1, false, 0, Math.PI), mat("#EAF5FC"), x, y, z + 2*s, true); tu.rotation.x = Math.PI/2;
         for (let k = 1; k < 4; k++){ const ring = add(new T3.TorusGeometry(2*s*Math.cos(k*0.35), 0.02, 4, 30), mat("#CFE3F0"), x, y + 2*s*Math.sin(k*0.35), z, false); ring.rotation.x = Math.PI/2; } circ(x, z, 2*s + 0.2); };
-      [[-12, -14, 1.2], [-18, 4, 1], [-8, 16, 1.1], [16, 16, 1], [20, -18, 1.3], [-22, -22, 0.9], [34, 4, 1.1], [-36, 16, 1], [6, 36, 1.2], [-6, -36, 1], [38, -36, 1.1]].forEach(([x, z, s]) => igloo(x, z, s));
-      many(26, () => spot(4, W - 4, 1.5)).forEach(([x, z], k) => { const y = H(x, z); add(new T3.SphereGeometry(0.8, 16, 12), mat("#FFFFFF"), x, y + 0.7, z, true); add(new T3.SphereGeometry(0.55, 14, 12), mat("#FFFFFF"), x, y + 1.7, z, true); add(new T3.SphereGeometry(0.4, 12, 10), mat("#FFFFFF"), x, y + 2.5, z, true);
-        const n2 = add(new T3.ConeGeometry(0.08, 0.4, 8), mat("#F08A24"), x, y + 2.5, z + 0.45, false); n2.rotation.x = Math.PI/2; add(new T3.CylinderGeometry(0.3, 0.3, 0.4, 12), mat(RB[k % 7]), x, y + 3, z, true); circ(x, z, 0.8); });
-      kitInst(G, new T3.OctahedronGeometry(0.4, 0), new T3.MeshPhongMaterial({color: "#9FE3FF", shininess: 120, transparent: true, opacity: 0.85}), many(140, () => { const p = spot(3, W, 0.6); return p ? {x: p[0], y: H(p[0], p[1]) + 0.35, z: p[1], sy: 1 + R()*1.5, ry: R()*6} : null; }), true);
+      const iglooM = (x, z, s) => { const ip = grab(() => igloo(x, z, s)); kitModel(G, "igloo", [{x, y: H(x, z) - 0.05, z: z + 0.5*s, s: 4.6*s}], {byWidth: true, hide: ip}); };
+      [[-12, -14, 1.2], [-18, 4, 1], [-8, 16, 1.1], [16, 16, 1], [20, -18, 1.3], [-22, -22, 0.9], [34, 4, 1.1], [-36, 16, 1], [6, 36, 1.2], [-6, -36, 1], [38, -36, 1.1]].forEach(([x, z, s]) => iglooM(x, z, s));
+      { const SM = [], smP = grab(() => many(26, () => spot(4, W - 4, 1.5)).forEach(([x, z], k) => { const y = H(x, z); SM.push({x, y, z, ry: (R() - .5)*1.5, s: 3.1}); add(new T3.SphereGeometry(0.8, 16, 12), mat("#FFFFFF"), x, y + 0.7, z, true); add(new T3.SphereGeometry(0.55, 14, 12), mat("#FFFFFF"), x, y + 1.7, z, true); add(new T3.SphereGeometry(0.4, 12, 10), mat("#FFFFFF"), x, y + 2.5, z, true);
+        const n2 = add(new T3.ConeGeometry(0.08, 0.4, 8), mat("#F08A24"), x, y + 2.5, z + 0.45, false); n2.rotation.x = Math.PI/2; add(new T3.CylinderGeometry(0.3, 0.3, 0.4, 12), mat(RB[k % 7]), x, y + 3, z, true); circ(x, z, 0.8); })); kitModel(G, "snowman", SM, {hide: smP}); }
+      { const IC = many(140, () => { const p = spot(3, W, 0.6); return p ? {x: p[0], y: H(p[0], p[1]) + 0.35, z: p[1], sy: 1 + R()*1.5, ry: R()*6} : null; }).filter(Boolean); const ic = kitInst(G, new T3.OctahedronGeometry(0.4, 0), new T3.MeshPhongMaterial({color: "#9FE3FF", shininess: 120, transparent: true, opacity: 0.85}), IC, true); kitModel(G, "icecrystal", IC.map(p => ({x: p.x, y: p.y - 0.4, z: p.z, ry: p.ry, s: 0.6*p.sy})), {hide: [ic]}); }
       // Indy's ice-lolly stand
       { const x = -2, z = -18, y = H(x, z); add(new T3.BoxGeometry(3, 1, 1.4), mat("#FFFFFF"), x, y + 0.5, z, true); add(new T3.BoxGeometry(3.4, 0.1, 1.8), mat("#7FD1F5"), x, y + 2.4, z, true); [-1.4, 1.4].forEach(dx => add(new T3.CylinderGeometry(0.05, 0.05, 2.4, 6), mat("#FFFFFF"), x + dx, y + 1.2, z - 0.6, true));
         sign("ICE LOLLIES", 2.6, 0.5, "#7FD1F5", "#1D2B4F", x, y + 2.8, z + 0.8, 0); box(x, z, 3.2, 1.6); }
@@ -5898,10 +5930,11 @@ function hunt3dPlay(me, mi, opt){
         add(new T3.BoxGeometry(1.4, 0.8, 0.9), mat("#7FD1F5"), cx, 0.4, cz - 1.5, true); box(cx, cz - 1.5, 1.4, 0.9);
         secrets.push({n: "a secret ice cave", x: cx, z: cz + 1, r: 2.5, found: false, treasure: [cx + 1.8, cz]}); }
       // ice-fishing holes by the lake
+      { const x = LAKE[0] + 8, z = LAKE[1] + 4; circ(x, z, 1.8); kitModel(G, "fishhut", [{x, y: H(x, z), z, ry: -Math.PI/2, s: 3.4}]); }
       [[0, 2], [3, 5], [-3, 6]].forEach(([dx, dz]) => { const x = LAKE[0] + dx, z = LAKE[1] + dz; add(new T3.CylinderGeometry(0.5, 0.5, 0.06, 16), mat("#1E5A8A"), x, 0.02, z, false); add(new T3.CylinderGeometry(0.03, 0.03, 1.2, 5), mat("#8D5B3C"), x + 0.6, 0.6, z, false); add(new T3.BoxGeometry(0.3, 0.2, 0.02), mat("#E63946"), x + 0.75, 1.1, z, false); });
       // a sleigh full of presents
-      { const x = 14, z = -28, y = H(x, z); add(new T3.BoxGeometry(1.6, 0.6, 3), mat("#C8323E"), x, y + 0.5, z, true); [-0.7, 0.7].forEach(dx => add(new T3.BoxGeometry(0.1, 0.1, 3.4), mat("#FFD166"), x + dx, y + 0.1, z, false));
-        kitInst(G, new T3.BoxGeometry(0.5, 0.5, 0.5), new T3.MeshLambertMaterial({color: "#ffffff"}), [0, 1, 2, 3].map(k => ({x: x - 0.3 + (k % 2)*0.6, y: y + 1.05 + Math.floor(k/2)*0.45, z: z - 0.6 + (k % 2)*0.8, c: RB[k*2 % 7]})), false); box(x, z, 1.8, 3.2); }
+      { const x = 14, z = -28, y = H(x, z); const slP = grab(() => { add(new T3.BoxGeometry(1.6, 0.6, 3), mat("#C8323E"), x, y + 0.5, z, true); [-0.7, 0.7].forEach(dx => add(new T3.BoxGeometry(0.1, 0.1, 3.4), mat("#FFD166"), x + dx, y + 0.1, z, false));
+        kitInst(G, new T3.BoxGeometry(0.5, 0.5, 0.5), new T3.MeshLambertMaterial({color: "#ffffff"}), [0, 1, 2, 3].map(k => ({x: x - 0.3 + (k % 2)*0.6, y: y + 1.05 + Math.floor(k/2)*0.45, z: z - 0.6 + (k % 2)*0.8, c: RB[k*2 % 7]})), false); }); box(x, z, 1.8, 3.2); kitModel(G, "sled", [{x, y: y - 0.02, z, ry: Math.PI/2, s: 3.4}], {byWidth: true, hide: slP}); }
       // falling snow and northern lights
       const flakes = (() => { const n = 500, g2 = new T3.BufferGeometry(), p = new Float32Array(n*3); for (let i = 0; i < n; i++){ p[i*3] = (R() - .5)*40; p[i*3+1] = R()*14; p[i*3+2] = (R() - .5)*40; }
         const at = new T3.BufferAttribute(p, 3); g2.setAttribute("position", at); const pts = new T3.Points(g2, new T3.PointsMaterial({color: "#FFFFFF", size: 0.12, transparent: true, opacity: 0.9})); scene.add(pts); return {pts, p, at}; })();
