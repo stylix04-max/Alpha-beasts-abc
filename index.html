@@ -5732,7 +5732,7 @@ function hunt3dPlay(me, mi, opt){
         [[-2, 0], [2, 0], [0, 2.5]].forEach(([dx, dz]) => { add(new T3.CylinderGeometry(0.08, 0.08, 1.2, 6), mat("#6B4526"), tx0 + dx, 0.6, tz0 + dz, true); add(new T3.CylinderGeometry(0.6, 0.6, 0.1, 18), mat("#E63946"), tx0 + dx, 1.5, tz0 + dz, true).rotation.x = Math.PI/2; circ(tx0 + dx, tz0 + dz, 0.5); }); }
       kitTrees(G, many(40, () => spot(10, W - 3, 1.5)).filter(([x, z]) => !(z < -4 && Math.abs(x) < 26)).map(([x, z]) => { circ(x, z, 0.5); add(new T3.BoxGeometry(1.4, 0.6, 1.4), mat("#8D5B3C"), x, 0.3, z, false); return [x, z, 1]; }), () => 0.55, {pineShare: 0.4});
       for (let z = 0; z <= W - 4; z += 6) [-3, 3].forEach(x => { add(new T3.CylinderGeometry(0.05, 0.06, 2.2, 6), mat("#2B2F45"), x, 1.1, z, false); add(new T3.SphereGeometry(0.16, 8, 6), new T3.MeshBasicMaterial({color: "#FFE9A0"}), x, 2.25, z, false); });
-      spawn = [0, W - 5];
+      spawn = [0, W - 12];
     }
 
     /* ================= CLAW CITY: MOBSTER CREW HQ ================= */
@@ -8983,7 +8983,7 @@ function popslide3d(){
           if (t.kind === "can"){ cans++; G.remove(t.m); G.burst(px, Y(z) + 0.6, z, 10, ["#FFD166", "#FFFFFF"], true); SFX.pop && SFX.pop(); }
           else { hitT = 1.2; speed = 6; G.burst(px, Y(z) + 0.8, z, 30, ["#FFFFFF", "#DDF1FA"], true); speak("Bonk! Snowman!"); } });
         if (-z > LEN - 5){ over = true; later(() => gameOver("Percy's Pop Can Slide", `Percy collected ${cans} pop cans!`, Math.min(10, Math.ceil(cans/2)), popslide3d, "🥤"), 600); } hud(); }
-      percy.position.set(px, Y(z) + 0.35, z); percy.rotation.x = -Math.PI/2*0.7; if (Math.random() < 0.5) G.burst(px, Y(z) + 0.1, z + 0.5, 1, ["#FFFFFF"], false);
+      percy.position.set(px, Y(z) + 0.35, z); percy.rotation.x = Math.PI/2*0.7; if (Math.random() < 0.5) G.burst(px, Y(z) + 0.1, z + 0.5, 1, ["#FFFFFF"], false);
       camera.position.set(px*0.5, Y(z) + 3.6, z + 6.5); camera.lookAt(px*0.4, Y(z - 6), z - 6); G.sun.position.set(px + 8, Y(z) + 20, z + 8); G.sun.target.position.set(px, Y(z), z);
     });
     hud(); speak("Percy's pop can slide! Wheee!");
