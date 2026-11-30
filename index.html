@@ -8801,8 +8801,8 @@ function diamond3d(){
         add(new T3.BoxGeometry(18, 2.5, 3), mat("#D9D2C3"), 0, 12.8, fz, true);
         RB.slice(0, 6).forEach((c, k) => add(new T3.BoxGeometry(12, 0.3, 0.2), new T3.MeshBasicMaterial({color: c}), 0, 11 - k*0.3, fz + 1.6, false)); } });
     // the real Dusky, flying away from us
-    const dusky = new T3.Group(); scene.add(dusky); const tilt = new T3.Group(); tilt.rotation.x = -1.05; dusky.add(tilt);
-    const dmdl = duskyModel(T3), dk = 1.9/dmdl.height; dmdl.group.scale.setScalar(dk); dmdl.group.rotation.y = Math.PI; dmdl.group.position.y = -0.9; tilt.add(dmdl.group);
+    const dusky = new T3.Group(); scene.add(dusky); const tilt = new T3.Group(); tilt.rotation.x = -1.4; dusky.add(tilt);
+    const dmdl = MODELS.D(T3), dk = 1.9/dmdl.height; dmdl.group.scale.setScalar(dk); dmdl.group.rotation.y = Math.PI; dmdl.group.position.y = -0.9; tilt.add(dmdl.group);
     dmdl.group.traverse(o => { if (o.isMesh) o.castShadow = true; });
     // diamonds everywhere, and a hazard that suits each zone
     const things = [], gemG = new T3.OctahedronGeometry(0.45, 0), hz = {
@@ -8841,7 +8841,7 @@ function diamond3d(){
           if (Math.abs(t.z - z) < 0.9 && Math.hypot(tx2 - px, ty2 - py) < (t.kind === "gem" ? 1.1 : 1.35)){ t.done = true; G.remove(t.m);
             if (t.kind === "gem"){ score++; G.burst(px, py, z, 16, RB, true); SFX.star && SFX.star(); } else { hits++; speed = 10; G.burst(px, py, z, 20, ["#5A4A48", "#FF7A1A"], true); SFX.bang && SFX.bang(); speak("Ouch!"); } } });
         if (-z > LEN - 6) finish(true); else if (time <= 0) finish(false); hud(); }
-      dusky.position.set(px, py, z); dusky.rotation.z = (tx - px)*-0.15; dusky.rotation.x = (ty - py)*0.1; dmdl.update(now/1000, 0); dmdl.wings.forEach((W, k) => { W.rotation.z = (k ? -1 : 1)*(0.15 + Math.sin(now/140)*0.55); W.rotation.y = (k ? 1 : -1)*0.2; });
+      dusky.position.set(px, py, z); dusky.rotation.z = (tx - px)*-0.15; dusky.rotation.x = (ty - py)*0.1; dmdl.update(now/1000, 0); (dmdl.wings || []).forEach((W, k) => { W.rotation.z = (k ? -1 : 1)*(0.15 + Math.sin(now/140)*0.55); W.rotation.y = (k ? 1 : -1)*0.2; });
       if (Math.random() < 0.3) G.burst(px, py, z + 1.4, 1, ["#FF7A1A", "#FFD166"], false);
       camera.position.set(px*0.6, py + 2.2, z + 6); camera.lookAt(px*0.8, py, z - 8);
       G.sun.position.set(px + 8, 20, z + 6); G.sun.target.position.set(px, 0, z);
