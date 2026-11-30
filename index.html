@@ -2788,7 +2788,7 @@ function snakes3D(list, MAP, SIZE){
   if (MAP.landmark === "lighthouse"){ const y = topY + 1.5, z = topZ - ROWD/2 - 4; for (let k = 0; k < 5; k++) add(new T3.CylinderGeometry(1 - k*0.08, 1.08 - k*0.08, 1.4, 16), mat(k % 2 ? "#E63946" : "#FFFFFF"), 0, y + 0.7 + k*1.4, z, true);
     const lamp = add(new T3.CylinderGeometry(0.6, 0.6, 0.8, 12), new T3.MeshBasicMaterial({color: "#FFE9A0"}), 0, y + 7.8, z, false); add(new T3.ConeGeometry(0.8, 0.8, 12), mat("#E63946"), 0, y + 8.6, z, true); }
   let lavaGlow = null;
-  if (MAP.landmark === "volcano"){ const y = topY + 1.5, z = topZ - ROWD/2 - 6; add(new T3.ConeGeometry(7, 9, 14, 1, true), mat("#3A2E2E"), 0, y + 4, z, true); lavaGlow = add(new T3.CylinderGeometry(1.6, 1.6, 0.3, 16), new T3.MeshBasicMaterial({color: "#FF7A1A"}), 0, y + 8.4, z, false); }
+  if (MAP.landmark === "volcano"){ const y = topY + 1.5, z = topZ - ROWD/2 - 10; add(new T3.ConeGeometry(7, 9, 14, 1, true), mat("#3A2E2E"), 0, y + 4, z, true); lavaGlow = add(new T3.CylinderGeometry(1.6, 1.6, 0.3, 16), new T3.MeshBasicMaterial({color: "#FF7A1A"}), 0, y + 8.4, z, false); }
   kitSky(G, {mr: 60, cz: topZ/2, birds: MAP.id !== "volcano"});
   // ---------- ladders ----------
   const ladderCol = k => MAP.ladder === "rainbow" ? RB[k % 7] : MAP.ladder === "candy" ? "#E63946" : MAP.ladder === "bamboo" ? "#C8B560" : MAP.ladder === "rope" ? "#B98A55" : "#C0C6CF";
