@@ -4553,8 +4553,8 @@ function relay3dPlay(me){
       px += (LANES[lane] - px) * Math.min(1, dt*10);
       bounce = Math.max(0, bounce - dt*2);
       const hop = running && !finished ? Math.abs(Math.sin(now/110))*0.18 : 0;
-      meshes.forEach(m => { m.position.set(px, 0.42 + hop + bounce*0.6, z); m.rotation.y = bounce*6; });
-      rivals.forEach(r => r.m.position.set(r.x, 0.36 + Math.abs(Math.sin(now/120 + r.x))*0.15, r.z));
+      meshes.forEach(m => { m.position.set(px, 0.42 + hop + bounce*0.6, z); m.rotation.y = Math.PI + bounce*6; });
+      rivals.forEach(r => { r.m.position.set(r.x, 0.36 + Math.abs(Math.sin(now/120 + r.x))*0.15, r.z); r.m.rotation.y = Math.PI; });
       things.forEach(t => { if (t.kind === "boost" && !t.done) t.ob.rotation.z = now/300; });
       if (S.camHigh){ camera.position.set(px*0.3, 9.5, z + 7.5); camera.lookAt(px*0.2, 0, z - 3); } else { camera.position.set(px*0.5, 3.1, z + 6.2); camera.lookAt(px*0.3, 0.9, z - 6); }
       G.sun.position.set(8, 20, z + 10); G.sun.target.position.set(0, 0, z - 4);
@@ -6184,6 +6184,44 @@ function hunt3dPlay(me, mi, opt){
       emoBubble.material.map = emojiSprite(k === "wave" ? "👋" : k === "dance" || k === "party" ? "🎶" : k === "win" ? "🏆" : k === "lose" ? "😤" : (me.e || "⭐"), 1).material.map; emoBubble.visible = true; buzz(15);
       const md = player.userData && player.userData.mdl; if (md) md.emote = {k, t0: performance.now()/1000}; speak(k === "wave" ? `Hello from ${nm(me)}!` : k === "dance" || k === "party" ? "Dance time!" : k === "win" ? "Woo hoo!" : k === "lose" ? "Hmph!" : `${nm(me)}'s special move!`, null, {beast: me.l});
       if (k === "special") for (let j = 0; j < 3; j++) later(() => G.burst(pos[0], base + jumpY + 1.5, pos[1], 14, [hexOf(me), "#FFFFFF", "#FFD166"], true), j*300); });
+    // ---- surface detail: grass, cobbles, sand and snow underfoot; bricks, planks and plaster on everything built
+    { const mk = (draw, rep) => { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"); draw(g); const t = new T3.CanvasTexture(c); t.wrapS = t.wrapT = T3.RepeatWrapping; if (rep) t.repeat.set(rep, rep); t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy ? renderer.capabilities.getMaxAnisotropy() : 1); return t; };
+      const rr = Math.random, specks = (g, n, sz, dark, light, a) => { for (let i = 0; i < n; i++){ const d = rr() < dark/(dark + light); g.fillStyle = d ? `rgba(0,0,0,${rr()*a})` : `rgba(255,255,255,${rr()*a})`; const s = sz*(0.4 + rr()); g.fillRect(rr()*256, rr()*256, s, s); } };
+      const blobs = (g, n, col) => { for (let i = 0; i < n; i++){ const x = rr()*256, y = rr()*256, r = 20 + rr()*50, gr = g.createRadialGradient(x, y, 0, x, y, r); gr.addColorStop(0, col); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; [[0,0],[256,0],[-256,0],[0,256],[0,-256]].forEach(([dx, dy]) => g.fillRect(x - r + dx, y - r + dy, r*2, r*2)); } };
+      const grass = g => { g.fillStyle = "#fff"; g.fillRect(0, 0, 256, 256); blobs(g, 14, "rgba(60,90,0,.10)"); blobs(g, 8, "rgba(255,255,200,.12)"); specks(g, 3000, 2, 3, 1, .12);
+        for (let i = 0; i < 2600; i++){ const x = rr()*256, y = rr()*256, h = 3 + rr()*6; g.strokeStyle = rr() < .7 ? `rgba(20,70,0,${.12 + rr()*.2})` : `rgba(255,255,210,${.15 + rr()*.2})`; g.lineWidth = 1 + rr()*.6; g.beginPath(); g.moveTo(x, y); g.quadraticCurveTo(x + (rr() - .5)*2, y - h/2, x + (rr() - .5)*4, y - h); g.stroke(); }
+        for (let i = 0; i < 40; i++){ g.fillStyle = ["rgba(255,255,255,.75)", "rgba(255,230,90,.75)", "rgba(255,170,200,.7)"][i % 3]; g.beginPath(); g.arc(rr()*256, rr()*256, 1.3, 0, 7); g.fill(); } };
+      const sand = g => { g.fillStyle = "#fff"; g.fillRect(0, 0, 256, 256); blobs(g, 16, "rgba(120,70,20,.10)"); specks(g, 9000, 1.6, 2, 1, .16); g.strokeStyle = "rgba(90,50,10,.10)"; g.lineWidth = 2;
+        for (let i = 0; i < 8; i++){ g.beginPath(); let y = rr()*256; g.moveTo(0, y); for (let x = 0; x <= 256; x += 16){ y += (rr() - .5)*6; g.lineTo(x, y); } g.stroke(); } };
+      const snow = g => { g.fillStyle = "#fff"; g.fillRect(0, 0, 256, 256); blobs(g, 18, "rgba(90,130,200,.10)"); specks(g, 1500, 1.5, 1, 0, .08); for (let i = 0; i < 300; i++){ g.fillStyle = `rgba(160,200,255,${.2 + rr()*.4})`; g.fillRect(rr()*256, rr()*256, 1.2, 1.2); } };
+      const plaster = g => { g.fillStyle = "#fff"; g.fillRect(0, 0, 256, 256); blobs(g, 10, "rgba(0,0,0,.06)"); specks(g, 5000, 1.5, 1, 1, .08); g.strokeStyle = "rgba(0,0,0,.05)"; for (let y = 0; y < 256; y += 64){ g.beginPath(); g.moveTo(0, y + .5); g.lineTo(256, y + .5); g.stroke(); } };
+      const bricks = g => { g.fillStyle = "#E8E4EE"; g.fillRect(0, 0, 256, 256); const bh = 32, bw = 64;
+        for (let r = 0; r < 8; r++) for (let c = -1; c < 5; c++){ const x = c*bw + (r % 2 ? bw/2 : 0) + 2, y = r*bh + 2, v = 235 + (rr()*20 - 10) | 0; g.fillStyle = `rgb(${v},${v - 4},${v + 6})`; g.fillRect(x, y, bw - 4, bh - 4); g.fillStyle = "rgba(0,0,0,.08)"; g.fillRect(x, y + bh - 7, bw - 4, 3); }
+        specks(g, 3000, 1.4, 1, 1, .08); };
+      const planks = g => { g.fillStyle = "#fff"; g.fillRect(0, 0, 256, 256); for (let r = 0; r < 4; r++){ const y = r*64; g.fillStyle = `rgba(0,0,0,${.03 + rr()*.06})`; g.fillRect(0, y, 256, 64); g.fillStyle = "rgba(0,0,0,.22)"; g.fillRect(0, y, 256, 3);
+          g.strokeStyle = "rgba(60,30,0,.12)"; for (let k = 0; k < 7; k++){ g.beginPath(); let yy = y + 8 + rr()*50; g.moveTo(0, yy); for (let x = 0; x <= 256; x += 32){ yy += (rr() - .5)*3; g.lineTo(x, yy); } g.stroke(); } g.fillStyle = "rgba(0,0,0,.25)"; g.fillRect((rr()*200 | 0), y, 3, 64); } };
+      const leaves = g => { g.fillStyle = "#fff"; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 700; i++){ g.fillStyle = rr() < .6 ? `rgba(0,40,0,${.1 + rr()*.2})` : `rgba(255,255,180,${.1 + rr()*.25})`; g.beginPath(); g.ellipse(rr()*256, rr()*256, 3 + rr()*4, 1.5 + rr()*2, rr()*3, 0, 7); g.fill(); } };
+      const GT = {meadow: grass, castle: grass, claw: sand, frost: snow}[MAP.id] || grass;
+      const TX = {ground: mk(GT, 70), plaster: mk(plaster), bricks: mk(bricks), planks: mk(planks), leaves: mk(leaves)};
+      const hsl = {}, kind = m => { m.color.getHSL(hsl); const hx = m.color.getHexString();
+        if (["d9d2e6", "e6e0ee", "c6bdd6", "d9d2c3", "bfb6d0"].includes(hx)) return "bricks";
+        if (hsl.h > .04 && hsl.h < .12 && hsl.s > .25 && hsl.l < .45) return "planks";
+        if (hsl.h > .2 && hsl.h < .45 && hsl.s > .3 && hsl.l < .5) return "leaves";
+        return "plaster"; };
+      const scaleUV = geo => { if (geo.userData.wuv || !geo.attributes.uv) return; geo.userData.wuv = 1; const p = geo.parameters || {}, uv = geo.attributes.uv, T = 2.2;
+        if (geo.type === "BoxGeometry"){ const sx = p.width || 1, sy = p.height || 1, sz = p.depth || 1, per = uv.count/6, dims = [[sz, sy], [sz, sy], [sx, sz], [sx, sz], [sx, sy], [sx, sy]];
+          for (let f = 0; f < 6; f++) for (let i = 0; i < per; i++){ const k = f*per + i; uv.setXY(k, uv.getX(k)*dims[f][0]/T, uv.getY(k)*dims[f][1]/T); } }
+        else if (geo.type === "CylinderGeometry" || geo.type === "ConeGeometry"){ const circ = Math.PI*((p.radiusTop || 0) + (p.radiusBottom || p.radius || 1)), h = p.height || 1; for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k)*Math.max(1, Math.round(circ/T)), uv.getY(k)*h/T); }
+        else if (geo.type === "SphereGeometry"){ for (let k = 0; k < uv.count; k++) uv.setXY(k, uv.getX(k)*3, uv.getY(k)*2); }
+        uv.needsUpdate = true; };
+      let big = null; scene.traverse(o => { if (!o.isMesh || !o.material || Array.isArray(o.material)) return; const m = o.material;
+        if (m.vertexColors && o.geometry.type === "PlaneGeometry"){ if (!big || o.geometry.parameters.width > big.geometry.parameters.width) big = o; return; }
+        if (m.map || m.transparent || !(m.isMeshLambertMaterial || m.isMeshPhongMaterial) || o.isSkinnedMesh) return;
+        if (!/Box|Cylinder|Cone|Sphere/.test(o.geometry.type)) return;
+        if (!o.isInstancedMesh) scaleUV(o.geometry);
+        m.map = TX[kind(m)]; m.needsUpdate = true; });
+      if (big){ big.material.map = TX.ground; big.material.needsUpdate = true; }
+    }
     // ---- flocks of birds that take off as you walk past
     const flocks = [], birdM = mat(MAP.id === "frost" ? "#FFFFFF" : MAP.id === "claw" ? "#3A2E2E" : "#5A6BA8"), bodyG = new T3.BoxGeometry(0.18, 0.12, 0.26), wingG = new T3.BoxGeometry(0.26, 0.02, 0.14);
     for (let k = 0; k < 7; k++){ const p = spot(6, W - 4, 1.2); if (!p) continue; const birds = [];
