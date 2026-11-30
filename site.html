@@ -408,6 +408,14 @@
   .harper-row figure:nth-child(2){ transform:rotate(1.5deg); }
   .harper-row img { width:100%; height:200px; object-fit:contain; display:block; }
   .harper-row figcaption { text-align:center; font-weight:700; font-size:.85rem; margin-top:6px; }
+  .shop-item { display:flex; gap:16px; align-items:center; background:rgba(255,255,255,.06); border:1px solid rgba(255,255,255,.14); border-radius:18px; padding:14px; margin:0 0 22px; flex-wrap:wrap; }
+  .shop-item-pics { display:flex; gap:8px; flex:0 0 auto; }
+  .shop-item-pics img { width:96px; height:136px; object-fit:cover; border-radius:6px; box-shadow:0 4px 12px rgba(0,0,0,.35); }
+  .shop-item-pics img:first-child { transform:rotate(-3deg); } .shop-item-pics img:last-child { transform:rotate(3deg); }
+  .shop-item-info { flex:1 1 200px; display:flex; flex-direction:column; gap:6px; }
+  .shop-item-info b { font-size:1.1rem; color:#fff; } .shop-item-info span { font-size:.88rem; opacity:.85; color:#fff; line-height:1.4; }
+  .shop-item-tag { font-size:.62rem !important; letter-spacing:.12em; text-transform:uppercase; color:#FFD34D !important; opacity:1 !important; }
+  .shop-item .cta { align-self:flex-start; margin-top:4px; }
   .faq details { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; margin-top: 10px; }
   .faq summary { font-weight: 800; cursor: pointer; }
   .faq details p { color: var(--muted); margin: 8px 0 0; }
@@ -592,6 +600,12 @@
       <video controls playsinline preload="none" poster="/media/azoomals-trailer.jpg" src="/media/azoomals-trailer.mp4" aria-label="AZoomals trailer"></video>
       <div class="theme-box"><b>🎸 The AZoomals theme song</b><audio controls preload="none" src="/media/azoomals-theme.mp3"></audio></div>
     </div>
+    <div class="shop-item" data-want="colouring">
+      <div class="shop-item-pics"><img loading="lazy" src="/media/colouring-cover.webp" alt="AZoomals Colouring Book front cover"><img loading="lazy" src="/media/colouring-back.webp" alt="AZoomals Colouring Book back cover"></div>
+      <div class="shop-item-info"><span class="shop-item-tag mono">Coming to the shop</span><b>The AZoomals Colouring Book</b>
+        <span>Louise&rsquo;s original pencil sketches of the AZoomals, A to Z, ready to colour in. Plus two pages to draw your own Yareli and Zachary. Full-colour cover.</span>
+        <button type="button" class="cta cta-main" id="wantColour">I&rsquo;d like one</button></div>
+    </div>
     <div id="notifyDefault">
       <p class="notify-sub">Join for launch days and early-bird offers, and tick what you'd like from the shop so we know what to make first. Only AZoomals news; leave any time.</p>
       <!-- Sign-ups are saved by /api/join; see them at /api/signups?pin=YOUR-PIN -->
@@ -607,6 +621,7 @@
           <label><input type="checkbox" value="cards"> Trading cards (Clash Cards &amp; Origimals)</label>
           <label><input type="checkbox" value="monthly"> Monthly letterbox pack</label>
           <label><input type="checkbox" value="bundles"> Gift bundles</label>
+          <label><input type="checkbox" value="colouring"> Colouring book</label>
           <label><input type="checkbox" value="merch"> Merch</label>
         </fieldset>
         <button type="submit" class="mono">Join the list</button>
@@ -1272,6 +1287,7 @@ mobileMenu.querySelectorAll("a").forEach(link => {
   const tick = (v) => { const b = boxes.find(x => x.value === v); if (b){ b.checked = true; syncWant(); } document.querySelectorAll(`.shop-card[data-want="${v}"]`).forEach(c => c.classList.add("picked")); };
   boxes.forEach(b => b.addEventListener("change", () => { syncWant(); document.querySelectorAll(`.shop-card[data-want="${b.value}"]`).forEach(c => c.classList.toggle("picked", b.checked)); }));
   document.querySelectorAll(".shop-card[data-want]").forEach(c => c.addEventListener("click", () => { tick(c.dataset.want); document.getElementById("join").scrollIntoView({behavior: "smooth"}); }));
+  const wc = document.getElementById("wantColour"); if (wc) wc.addEventListener("click", () => { tick("colouring"); wc.textContent = "✓ Added. Pop your email in below"; document.getElementById("joinForm").scrollIntoView({behavior: "smooth", block: "center"}); });
   document.querySelectorAll("a[data-want]").forEach(a => a.addEventListener("click", () => tick(a.dataset.want)));
   const thanks = () => { const d = document.getElementById("notifyDefault"), t = document.getElementById("notifyThanks"); if (d) d.style.display = "none"; if (t) t.style.display = "block"; };
   if (form) form.addEventListener("submit", e => { syncWant(); if (!window.fetch || location.protocol === "file:") return; e.preventDefault(); const btn = form.querySelector("button[type=submit]"); if (btn){ btn.disabled = true; btn.textContent = "Joining…"; }
