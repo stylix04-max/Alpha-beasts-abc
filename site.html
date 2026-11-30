@@ -403,6 +403,11 @@
   .roster-soon span { font-size:3.4rem; font-weight:800; line-height:1; }
   .roster-soon small { font-size:10px; letter-spacing:.06em; text-transform:uppercase; }
   .more-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 20px; }
+  .harper-row { display:flex; gap:12px; overflow-x:auto; padding:14px 2px 6px; scroll-snap-type:x mandatory; }
+  .harper-row figure { margin:0; flex:0 0 auto; width:62vw; max-width:240px; scroll-snap-align:start; background:#fff; border-radius:16px; padding:10px; box-shadow:0 4px 14px rgba(0,0,0,.08); transform:rotate(-1.5deg); }
+  .harper-row figure:nth-child(2){ transform:rotate(1.5deg); }
+  .harper-row img { width:100%; height:200px; object-fit:contain; display:block; }
+  .harper-row figcaption { text-align:center; font-weight:700; font-size:.85rem; margin-top:6px; }
   .faq details { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 18px; margin-top: 10px; }
   .faq summary { font-weight: 800; cursor: pointer; }
   .faq details p { color: var(--muted); margin: 8px 0 0; }
@@ -632,6 +637,7 @@
   <p class="sec-eyebrow mono">Made by a family</p>
   <h2 class="sec-title display">The story behind the AZoomals</h2>
   <p class="notify-sub">AZoomals is written by Martin Aspinall and illustrated by his sister, Louise Pyke. It started with bedtime stories for Martin&rsquo;s children, Harper and Hudson, and every book ends with one of Harper&rsquo;s own drawings.</p>
+  <div class="harper-row"><figure><img loading="lazy" src="/gallery/harper_E.webp" alt="Harper's drawing of Easy E Elephant"><figcaption>Easy E, by Harper</figcaption></figure><figure><img loading="lazy" src="/gallery/harper_T.webp" alt="Harper's drawing of Twinkle Toes Tiger"><figcaption>Twinkle Toes, by Harper</figcaption></figure><figure><img loading="lazy" src="/gallery/harper_H.webp" alt="Harper's drawing of Hendrix Hill Horse"><figcaption>Hendrix, by Harper</figcaption></figure></div>
 </section>
 
 <section id="faq" class="faq">
@@ -826,9 +832,9 @@ const BEASTS = [
     bio:["Hailing from Vessel Vale, Vance met Frisk Fox after washing up on a beach. His sudden bite made him a natural at catching fish, earning a spot on the Stealth Squad. If it’s not your body he’s tying up, it’s your mind. His twisty riddles tie you in knots, and that’s when he strikes. Vance can’t be trusted; his squad knows the risks.", "Friend or foe, as soon as a back is turned, his fangs are sunk in. He just can’t help himself. Ask him why, and he’ll shrug and wink: “I’m a snake, you fool.”"] },
   { l:"W", name:"Wilber Wolf", team:"Stealth Squad", resides:"Whispering Woods", boost:"Wool", power:"Wily Wardrobe",
     bio:["A literal wolf in sheep’s clothing (and many other disguises), Wilber knits his Wily Wardrobe from his very own Wool. This wolf will often be found hiding, badly, in a tree, a bin, or somewhere equally silly.", "He never notices the giggles and funny looks, and he’s totally committed to every mission. Once he’s undercover, you can rely on him to stay until the very end. In fact, you’ll probably have to drag him out kicking and screaming before nightfall."] },
-  { l:"X", name:"Xander the X-Beast", team:"Outlaw", resides:"New Rainbow Land", boost:"X Glasses", power:"X-Ray Vision",
+  { l:"X", name:"Xander", team:"Outlaw", resides:"New Rainbow Land", boost:"X Glasses", power:"X-Ray Vision",
     bio:["Xander is one half of the X and Y twins. Both are outcasts, fuelled by anger at being banned from the Games. His X-ray vision can see through buildings, trees, and even through other teams’ plans.", "With his sister backing him up, the twins won’t stop until every medal is theirs and they have proven Queen Quilla wrong. Where Yareli plots, Xander watches — patient, calculating, and always three steps ahead. It’s clear which twin is really in charge. Her."] },
-  { l:"Y", name:"Yareli the Y-Beast", team:"Outlaw", resides:"New Rainbow Land", boost:"Yawning Jars", power:"Yowling Yellow Void",
+  { l:"Y", name:"Yareli", team:"Outlaw", resides:"New Rainbow Land", boost:"Yawning Jars", power:"Yowling Yellow Void",
     bio:["The twin sister of Xander, Yareli stalks New Rainbow Land alongside her brother, looking to gain all the Rainbow Medals. As the older twin (by two minutes, which she won’t let him forget), she’s the boss of the pair.", "Where her brother watches and waits, Yareli prefers to act. Patience, she says, is Xander’s department. Her biggest dream is to take over the Rainbow Throne and be known as Queen. With her yellow mist on hand, one girl’s dream can be another’s nightmare."] },
   { l:"Z", name:"Zachary Zebra", team:"The Horde", resides:"Zephyr Crossing", boost:"Zoom Biscuits", power:"Zenith Zone", note:"Unofficial leader",
     bio:["The closest thing the Horde has to a leader. The only one sensible enough to come up with a plan and get them to listen — if he has enough boosts, that is. His Zoom Biscuits let his thoughts race ahead of him, reaching every teammate at once and getting everyone on the same page, for a moment at least.", "During this time he can take a safe flight on Dusky, direct his fire, conjure up the right spell for Magic Monkey, and even keep Juice on a leash. He’s also the one handing out pillows after Kingston’s been busy."] },
@@ -1278,10 +1284,11 @@ mobileMenu.querySelectorAll("a").forEach(link => {
   if (rMore) rMore.addEventListener("click", () => { const c = rosterGrid.classList.toggle("collapsed"); rMore.textContent = c ? "Show all 26" : "Show fewer"; if (c) document.getElementById("roster").scrollIntoView({behavior: "smooth"}); });
   const more = document.getElementById("cardsMore"), grid = document.getElementById("cardGrid");
   if (more && grid) more.addEventListener("click", () => { const c = grid.classList.toggle("collapsed"); more.textContent = c ? "Show all cards" : "Show fewer cards"; if (c) document.getElementById("cards").scrollIntoView({behavior: "smooth"}); });
-  const sticky = document.getElementById("stickyCta"), join = document.getElementById("join"), hero = document.querySelector("header.hero");
-  if (sticky && "IntersectionObserver" in window){ let heroIn = true, joinIn = false; const upd = () => sticky.classList.toggle("show", !heroIn && !joinIn);
+  const sticky = document.getElementById("stickyCta"), join = document.getElementById("join"), hero = document.querySelector("header.hero"), foot = document.querySelector("footer");
+  if (sticky && "IntersectionObserver" in window){ let heroIn = true, joinIn = false, footIn = false; const upd = () => sticky.classList.toggle("show", !heroIn && !joinIn && !footIn);
     new IntersectionObserver(es => { es.forEach(e => { if (e.target === hero) heroIn = e.isIntersecting; if (e.target === join) joinIn = e.isIntersecting; }); upd(); }, {threshold: 0.05}).observe(hero);
-    new IntersectionObserver(es => { es.forEach(e => { joinIn = e.isIntersecting; }); upd(); }, {threshold: 0.05}).observe(join); }
+    new IntersectionObserver(es => { es.forEach(e => { joinIn = e.isIntersecting; }); upd(); }, {threshold: 0.05}).observe(join);
+    if (foot) new IntersectionObserver(es => { es.forEach(e => { footIn = e.isIntersecting; }); upd(); }, {threshold: 0.01}).observe(foot); }
 })();
 </script>
 
