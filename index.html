@@ -2093,30 +2093,85 @@ function boardPlay(list){
 /* ================= MISSING LETTER ================= */
 /* ---------- M: Magic Monkey's Missing Letters: a magic show on stage ---------- */
 function missing(){
-  let round = 0, score = 0; const ROUNDS = 8;
+  const ROUNDS = 8; let round = 0, score = 0, tries = 0, seq = [], gap = 0, b = null, locked = false;
+  let S3 = null, monkey = null, blocks = [], hat = null, hatUp = 0, hatTo = 0, pop = 0, sparks = [], wob = 0;
+  render(`${header("Magic Monkey's Missing Letters", "games", "Games")}
+    <div class="card" style="padding:.6rem">
+      <div class="ggstage" id="mms"><div class="gghud"><span id="mmr">Trick 1 of ${ROUNDS}</span><span id="mmst">⭐ 0</span></div>
+        <div class="ggbubble" id="mmb">Abracadabra!</div></div>
+      <p class="say" style="margin:.3rem 0">Which letter is under the hat?</p>
+      <div class="mcards" id="mmc"></div>
+      <div class="row"><button class="btn ghost" id="hear">🔊 Hear it</button></div>
+      <p class="feedback" id="fb" aria-live="polite"></p></div>`);
+  const host = (t, cb) => { $("mmb").textContent = t; speak(t, cb, {beast: "M"}); };
+  const letterTex = (T3, x) => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d");
+    let cc = col(x); const mv = /var\((--[^)]+)\)/.exec(cc); if (mv) cc = getComputedStyle(document.documentElement).getPropertyValue(mv[1]).trim() || "#6A4C93"; g.fillStyle = cc; g.fillRect(0, 0, 128, 128); g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 8; g.strokeRect(6, 6, 116, 116);
+    g.fillStyle = "#fff"; g.font = "900 84px Poppins, Arial Black, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(x.l, 64, 70); return new T3.CanvasTexture(c); };
+  function build(){
+    if (!S3) return; const {T3, sc} = S3;
+    blocks.forEach(m => sc.remove(m)); blocks = []; const n = seq.length, sp = 0.92, x0 = 0.75 - (n - 1)*sp/2;
+    seq.forEach((x, i) => { const m = new T3.Mesh(new T3.BoxGeometry(0.78, 0.78, 0.78), new T3.MeshLambertMaterial({map: letterTex(T3, x)})); m.position.set(x0 + i*sp, 0.75, 0.4); m.castShadow = true; m.userData.i = i; sc.add(m); blocks.push(m); });
+    blocks[gap].visible = false; hat.position.set(x0 + gap*sp, 0.36, 0.4); hatUp = hatTo = 0; pop = 0;
+  }
+  loadThree().then(() => {
+    const el = $("mms"); if (!el) return;
+    const T3 = THREE, w = el.clientWidth || 340, h = el.clientHeight || 300, R = new T3.WebGLRenderer({antialias: true}); R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); R.setSize(w, h); R.shadowMap.enabled = true;
+    el.prepend(R.domElement); R.domElement.className = "ggcanvas";
+    const sc = new T3.Scene(); sc.background = new T3.Color("#160F33");
+    sc.add(new T3.HemisphereLight(0xffffff, 0x443366, 0.8));
+    const key = new T3.SpotLight(0xfff1cc, 1.2, 30, 0.6, 0.5); key.position.set(0.5, 9, 5); key.target.position.set(0.5, 0, 0); key.castShadow = true; sc.add(key, key.target);
+    const M = c => new T3.MeshLambertMaterial({color: c});
+    for (let i = 0; i < 16; i++){ const p = new T3.Mesh(new T3.CylinderGeometry(0.42, 0.42, 9, 10, 1, true, 0, Math.PI), M(i % 2 ? "#3D1E7A" : "#4B2A90")); p.position.set(-7.5 + i, 4, -3.2); p.rotation.y = Math.PI; sc.add(p); }
+    const fl = new T3.Mesh(new T3.PlaneGeometry(30, 14), M("#2A1B4D")); fl.rotation.x = -Math.PI/2; fl.receiveShadow = true; sc.add(fl);
+    const tbl = new T3.Mesh(new T3.BoxGeometry(5.2, 0.36, 1.5), M("#B8243F")); tbl.position.set(0.75, 0.18, 0.4); tbl.receiveShadow = true; sc.add(tbl);
+    const trim = new T3.Mesh(new T3.BoxGeometry(5.3, 0.08, 1.6), M("#F5B700")); trim.position.set(0.75, 0.38, 0.4); sc.add(trim);
+    const stars = []; for (let i = 0; i < 40; i++){ const s = new T3.Mesh(new T3.SphereGeometry(0.04, 6, 4), new T3.MeshBasicMaterial({color: 0xfff3a0})); s.position.set((Math.random() - .5)*14, 2 + Math.random()*6, -3); sc.add(s); stars.push(s); }
+    // the magic top hat
+    hat = new T3.Group(); const blk = M("#141414"), band = M("#C0392B");
+    const crown = new T3.Mesh(new T3.CylinderGeometry(0.42, 0.42, 0.8, 24), blk); crown.position.y = 0.42; crown.castShadow = true;
+    const brim = new T3.Mesh(new T3.CylinderGeometry(0.66, 0.66, 0.06, 28), blk); brim.position.y = 0.04;
+    const bd = new T3.Mesh(new T3.CylinderGeometry(0.43, 0.43, 0.14, 24), band); bd.position.y = 0.16; hat.add(crown, brim, bd); sc.add(hat);
+    const q = (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"); g.fillStyle = "#FFD84D"; g.font = "900 110px Arial Black, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText("?", 64, 70); return new T3.Sprite(new T3.SpriteMaterial({map: new T3.CanvasTexture(c), transparent: true})); })(); q.scale.set(0.7, 0.7, 1); sc.add(q);
+    monkey = meshyModel(T3, "M"); monkey.group.position.set(-2.55, 0, 0.3); monkey.group.rotation.y = 0.6; monkey.group.scale.setScalar(1.05); sc.add(monkey.group);
+    const cam = new T3.PerspectiveCamera(34, w/h, 0.1, 80); cam.position.set(0, 2.4, 9.4); cam.lookAt(0, 0.85, 0);
+    S3 = {T3, sc}; if (seq.length) build();
+    const t0 = performance.now();
+    const loop = () => { if (!document.contains(R.domElement)){ R.dispose(); return; } const t = (performance.now() - t0)/1000, now = performance.now()/1000;
+      hatUp += (hatTo - hatUp)*0.07; wob *= 0.92;
+      if (hat){ const base = blocks[gap] ? blocks[gap].position : {x: 0.75, z: 0.4};
+        hat.position.set(base.x, 0.38 + 1.9*hatUp, base.z); hat.rotation.set(0, hatUp*t*2, Math.sin(t*25)*wob);
+        q.position.set(base.x, 2.05 + Math.sin(t*2.5)*0.08 + hatUp*2, base.z); q.material.opacity = 1 - hatUp; }
+      if (blocks[gap] && hatTo > 0){ blocks[gap].visible = true; pop = Math.min(1, pop + 0.05); const s = pop < 1 ? 1 + Math.sin(pop*Math.PI)*0.45 : 1; blocks[gap].scale.setScalar(Math.max(0.01, pop)*s); blocks[gap].rotation.y = (1 - pop)*Math.PI*2; }
+      blocks.forEach((m, i) => { if (i !== gap) m.position.y = 0.8 + Math.sin(t*2 + i)*0.05; });
+      sparks = sparks.filter(s => { s.userData.v.y -= 0.004; s.position.add(s.userData.v); s.material.opacity -= 0.015; if (s.material.opacity <= 0){ sc.remove(s); return false; } return true; });
+      stars.forEach((s, i) => s.visible = Math.floor(t*3 + i) % 4 !== 0);
+      if (monkey) monkey.update(now, 0);
+      R.render(sc, cam); requestAnimationFrame(loop); };
+    loop();
+    S3.burst = (x, y, z) => { for (let i = 0; i < 40; i++){ const s = new T3.Mesh(new T3.SphereGeometry(0.05, 6, 4), new T3.MeshBasicMaterial({color: RB[i % 7], transparent: true})); s.position.set(x, y, z); s.userData.v = new T3.Vector3((Math.random() - .5)*0.12, 0.05 + Math.random()*0.08, (Math.random() - .5)*0.12); sc.add(s); sparks.push(s); } };
+  }).catch(() => {});
+  const sayLine = () => `Which letter is under my hat? ${seq.map((x, i) => i === gap ? "what?" : SAY_NAMES[x.l]).join(", ")}`;
   const next = () => {
-    if (round === ROUNDS){ return finish("Magic Monkey's Missing Letters", score, ROUNDS, missing); }
-    round++;
+    if (round === ROUNDS) return finish("Magic Monkey's Missing Letters", score, ROUNDS, missing);
+    round++; tries = 0; locked = false;
     const len = round <= 4 ? 4 : 5, maxStart = S.unlocked ? 26 - len : Math.min(26 - len, 1), st = Math.floor(Math.random()*(maxStart + 1));
-    const seq = BEASTS.slice(st, st + len), gap = 1 + Math.floor(Math.random()*(len - 2)), b = seq[gap];
+    seq = BEASTS.slice(st, st + len); gap = 1 + Math.floor(Math.random()*(len - 2)); b = seq[gap];
     const opts = shuffle([b, ...shuffle(BEASTS.filter(x => x.l !== b.l && x.team !== "place" && Math.abs(x.l.charCodeAt(0) - b.l.charCodeAt(0)) < 6)).slice(0, 2)]);
-    let tries = 0;
-    render(`${header("Magic Monkey's Missing Letters", "games", "Games")}
-      <div class="card mstage"><p class="count">Trick ${round} of ${ROUNDS} · ⭐ ${score}</p>
-        <div class="mcurtain l"></div><div class="mcurtain r"></div>
-        <div class="mmagic"><span class="mmonkey">🐒</span><span class="mwand" id="wand">🪄</span></div>
-        <p class="say mtitle">Which letter did Magic Monkey make disappear?</p>
-        <div class="mseq">${seq.map((x, i) => i === gap ? `<span class="mslot" id="slot"><span class="mhat" id="hat">🎩</span><span class="block mhid" style="--c:${col(x)}">${x.l}</span></span>` : `<span class="block mtile" style="--c:${col(x)};animation-delay:${i*0.08}s">${x.l}</span>`).join("")}</div>
-        <div class="mcards">${opts.map(o => `<button class="mcard" data-l="${o.l}"><span class="mcorner">${o.l}</span><b style="color:${col(o)}">${o.l}</b><span class="mcorner b">${o.l}</span></button>`).join("")}</div>
-        <button class="btn ghost" id="hear">🔊 Hear it</button><p class="feedback" id="fb" aria-live="polite"></p></div>`);
-    const say = `Abracadabra! Which letter is missing? ${seq.map((x, i) => i === gap ? "what?" : SAY_NAMES[x.l]).join(", ")}`;
-    $("hear").onclick = () => speak(say); speak(say);
+    $("mmr").textContent = `Trick ${round} of ${ROUNDS}`; $("fb").textContent = "";
+    $("mmc").innerHTML = opts.map(o => `<button class="mcard" data-l="${o.l}"><span class="mcorner">${o.l}</span><b style="color:${col(o)}">${o.l}</b><span class="mcorner b">${o.l}</span></button>`).join("");
+    build(); if (monkey) monkey.emote = {k: "wave", t0: performance.now()/1000};
+    host((round === 1 ? "Abracadabra! I've made a letter vanish! " : "Another trick! ") + sayLine());
     app.querySelectorAll(".mcard").forEach(el => el.onclick = () => {
-      if (el.dataset.l === b.l){ if (tries === 0) score++; app.querySelectorAll(".mcard").forEach(x => x.disabled = true); el.classList.add("right");
-        $("wand").classList.add("zap"); later(() => { $("slot").classList.add("reveal"); confetti && confetti(); SFX.star && SFX.star(); }, 350);
-        $("fb").textContent = `✨ Ta-da! ${seq.map(x => x.l).join(" ")}`; speak(`Ta-da! ${seq.map(x => SAY_NAMES[x.l]).join(", ")}!`); later(next, 2400); }
-      else { tries++; el.classList.add("poof"); el.disabled = true; $("fb").textContent = `That's ${el.dataset.l}. Try another card!`; speak(rnd(["Whoops! Not that one!", "Puff! Try again!", "Nope, keep looking!"])); } });
+      if (locked) return;
+      if (el.dataset.l === b.l){ locked = true; if (tries === 0) score++; $("mmst").textContent = `⭐ ${score}`;
+        app.querySelectorAll(".mcard").forEach(x => x.disabled = true); el.classList.add("right");
+        hatTo = 1; if (monkey) monkey.emote = {k: "special", t0: performance.now()/1000};
+        later(() => { if (S3 && S3.burst && blocks[gap]) S3.burst(blocks[gap].position.x, 1.2, blocks[gap].position.z); SFX.star && SFX.star(); }, 350);
+        $("fb").textContent = `✨ Ta-da! ${seq.map(x => x.l).join(" ")}`; host(`Ta-da! ${seq.map(x => SAY_NAMES[x.l]).join(", ")}!`, () => later(next, 800)); }
+      else { tries++; el.classList.add("poof"); el.disabled = true; wob = 0.25; if (monkey) monkey.emote = {k: "lose", t0: performance.now()/1000};
+        $("fb").textContent = `That's ${el.dataset.l}. Try another card!`; host(rnd(["Whoops! Not that one!", "Puff! Try again!", "Nope, my hat says no!"])); } });
   };
+  $("hear").onclick = () => host(sayLine());
   next();
 }
 
