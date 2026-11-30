@@ -1019,8 +1019,10 @@ function pickTeam(then){
 function meet(){
   const n = BEASTS.filter(b => MODELS[b.l]).length;
   render(`${header("Meet the AZoomals")}
-    <p class="sub" style="text-align:center;margin:.2rem 0 0">${n} of 26 AZoomals are ready to meet in 3D. More are on their way!</p>
-    <div class="meetgrid">${BEASTS.map(b => MODELS[b.l]
+    <p class="sub" style="text-align:center;margin:.2rem 0 0">${n} AZoomals are ready to meet in 3D, and you can explore New Rainbow Land too. More are on their way!</p>
+    <div class="meetgrid">${BEASTS.map(b => b.l === "N"
+      ? `<button class="meetc" style="--c:${col(b)}" data-go="explorer" aria-label="Explore New Rainbow Land"><span class="ml">N</span><b>${b.name}</b><small>🗺️ Tap to explore</small></button>`
+      : MODELS[b.l]
       ? `<button class="meetc" style="--c:${col(b)}" data-m="${b.l}" aria-label="Meet ${b.name}"><span class="ml">${b.l}</span><b>${b.name}</b><small>Tap to meet</small></button>`
       : `<div class="meetc locked" aria-label="${b.name}, coming soon"><span class="ml">${b.l}</span><b>${b.name}</b><small>🔒 Coming soon</small></div>`).join("")}</div>`);
   app.querySelectorAll("[data-m]").forEach(el => el.onclick = () => meetBeast(byL(el.dataset.m)));
