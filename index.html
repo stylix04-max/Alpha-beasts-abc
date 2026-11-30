@@ -546,6 +546,8 @@ body.huntfs .top{visibility:hidden}
 .fc-b{transform:rotateY(180deg)}
 .grid .block.has-art{position:relative;overflow:hidden}.cpthumb{position:absolute;inset:8% 8% 28%;width:84%;height:64%;object-fit:contain;background:#fff;border-radius:.4rem;opacity:.95}
 .grid .block.has-art{display:flex;align-items:flex-end;justify-content:center;padding-bottom:.2rem}
+.secretbox input{flex:1;min-width:0;padding:.7rem 1rem;border-radius:999px;border:3px solid #E0533D;font:800 1.1rem Poppins,sans-serif;letter-spacing:.12em;text-align:center;text-transform:uppercase}
+.secretbox{background:linear-gradient(135deg,#FFF6DD,#FFE1EC)}
 .ggstage{position:relative;height:300px;border-radius:16px;overflow:hidden;background:#2A1640;margin-bottom:.5rem}
 .ggstage.flat{background:radial-gradient(circle at 60% 60%,#FFE08A,#2A1640 70%)}
 .ggcanvas{position:absolute;inset:0;width:100%!important;height:100%!important}
@@ -9275,13 +9277,15 @@ function popslide3d(){
 /* ================= BEAST UNLOCKS (earned by playing, all free) ================= */
 const STARTERS = ["A","C","Z","F","Q"];
 const UNLOCK_ORDER = ["B","D","E","G","H","I","J","K","L","M","O","P","R","S","T","U","V","W","X","Y"];
-const OUTFITS = [["none","No hat",0,"🙂"],["party","Party hat",3,"🥳"],["crown","Crown",8,"👑"],["tophat","Top hat",14,"🎩"],["shades","Cool shades",20,"🕶️"],["bow","Big bow",26,"🎀"],["wizard","Wizard hat",32,"🧙"]];
+const OUTFITS = [["none","No hat",0,"🙂"],["party","Party hat",3,"🥳"],["crown","Crown",8,"👑"],["tophat","Top hat",14,"🎩"],["shades","Cool shades",20,"🕶️"],["bow","Big bow",26,"🎀"],["wizard","Wizard hat",32,"🧙"],["jelly","Juice's jelly hat",999,"🍮"]];
+/* secret words from the monthly letterbox pack: each unlocks an exclusive outfit and a medal */
+const SECRET_WORDS = {JIGGLE: {outfit: "jelly", from: "J", medal: "🍮", say: "Aroo! You found my secret word! Here's my jelly hat, pal!"}};
 const WORLD_STARS = {meadow:0, castle:4, claw:9, frost:15};
 const stars = () => (S.medals || []).length;
 const testAll = () => S.testAll === true;          // testing: everything open until switched off
 const beastStars = l => { if (STARTERS.includes(l)) return 0; const i = UNLOCK_ORDER.indexOf(l); return i < 0 ? 0 : (i + 1)*2; };
 const beastOpen = l => testAll() || stars() >= beastStars(l);
-const outfitOpen = id => testAll() || stars() >= (OUTFITS.find(o => o[0] === id) || [0,0,0])[2];
+const outfitOpen = id => testAll() || !!(S.secrets || {})[id] || stars() >= (OUTFITS.find(o => o[0] === id) || [0,0,0])[2];
 const worldOpen = id => testAll() || stars() >= (WORLD_STARS[id] || 0);
 function checkUnlocks(before){
   if (testAll()) return; const now = stars();
@@ -9295,11 +9299,21 @@ function unlocks(){
   render(`${header("Unlocks")}
     <div class="card"><p class="say">🏅 ${n} medal${n === 1 ? "" : "s"}</p><p class="sub">Win medals in the games to unlock new AZoomals, outfits and worlds!</p>
       ${testAll() ? `<p class="note">🧪 Testing mode: everything is unlocked.</p>` : nextAt ? `<div class="xpbar"><span style="width:${Math.min(100, n/nextAt*100)}%"></span></div><p class="sub">${nextAt - n} more medal${nextAt - n === 1 ? "" : "s"} to the next unlock</p>` : `<p class="sub">You've unlocked everything! 🏆</p>`}</div>
+    <div class="card secretbox"><h2>🔑 Secret word</h2><p class="sub">Got a letter from an AZoomal in your monthly pack? Type their secret word here!</p>
+      <div class="row"><input id="sword" maxlength="20" autocomplete="off" autocapitalize="characters" placeholder="SECRET WORD" aria-label="Secret word"><button class="btn" id="sgo">Unlock</button></div><p class="feedback" id="sfb"></p></div>
     <div class="card"><h2>AZoomals</h2><div class="unlockgrid">${BEASTS.filter(b => b.team !== "place").map(b => { const open = beastOpen(b.l);
       return `<div class="ub ${open ? "" : "lockd"}" style="--c:${col(b)}">${ART_HEAD[b.l] && open ? `<img src="${ART_HEAD[b.l]}" alt="">` : open ? b.l : "🔒"}<small>${open ? esc(b.name.split(" ")[0]) : `🏅 ${beastStars(b.l)}`}</small></div>`; }).join("")}</div></div>
     <div class="card"><h2>Outfits</h2><p class="sub">Your AZoomal wears this in the 3D games.</p><div class="outfits">${OUTFITS.map(([id, name, need, e]) => { const open = outfitOpen(id);
-      return `<button class="outfit ${S.outfit === id || (!S.outfit && id === "none") ? "sel" : ""} ${open ? "" : "lockd"}" data-o="${id}" ${open ? "" : "disabled"}><span>${open ? e : "🔒"}</span><small>${open ? esc(name) : `🏅 ${need}`}</small></button>`; }).join("")}</div></div>
+      return `<button class="outfit ${S.outfit === id || (!S.outfit && id === "none") ? "sel" : ""} ${open ? "" : "lockd"}" data-o="${id}" ${open ? "" : "disabled"}><span>${open ? e : "🔒"}</span><small>${open ? esc(name) : need >= 999 ? "🔑 Secret" : `🏅 ${need}`}</small></button>`; }).join("")}</div></div>
     <div class="card"><h2>Letter Hunt worlds</h2><div class="outfits">${HUNT_MAPS.map(m => `<div class="outfit ${worldOpen(m.id) ? "" : "lockd"}"><span>${worldOpen(m.id) ? m.e : "🔒"}</span><small>${worldOpen(m.id) ? esc(m.name) : `🏅 ${WORLD_STARS[m.id]}`}</small></div>`).join("")}</div></div>`);
+  const tryWord = () => { const w = ($("sword").value || "").trim().toUpperCase().replace(/[^A-Z]/g, ""), sw = SECRET_WORDS[w];
+    if (!w) return; if (!sw){ $("sfb").textContent = "Hmm, that's not a secret word. Check your letter!"; speak("Hmm, that's not a secret word. Check your letter!"); return; }
+    S.secrets = S.secrets || {}; const again = S.secrets[sw.outfit]; S.secrets[sw.outfit] = new Date().toISOString().slice(0, 10);
+    if (!again){ S.medals = S.medals || []; S.medals.push({i: sw.medal, t: `Secret word: ${w}`}); }
+    S.outfit = sw.outfit; save(); try { confetti && confetti(); SFX.win && SFX.win(); } catch(e){}
+    speak(again ? "You've already unlocked that one! It's on your AZoomal now." : sw.say, null, {beast: sw.from}); later(unlocks, 2600);
+    $("sfb").textContent = again ? "Already unlocked! It's on your AZoomal now." : `🎉 Unlocked: ${OUTFITS.find(o => o[0] === sw.outfit)[1]}!`; };
+  $("sgo").onclick = tryWord; $("sword").onkeydown = e => { if (e.key === "Enter") tryWord(); };
   app.querySelectorAll("[data-o]").forEach(el => el.onclick = () => { S.outfit = el.dataset.o; save(); speak(OUTFITS.find(o => o[0] === S.outfit)[1]); unlocks(); });
   speak(`You have ${n} medal${n === 1 ? "" : "s"}!`);
 }
@@ -9311,6 +9325,7 @@ function outfitMesh(T3, id, s){
   if (id === "tophat"){ add(new T3.CylinderGeometry(0.36*s, 0.36*s, 0.04*s, 18), M("#1D1D1D"), 0, 0.02*s, 0); add(new T3.CylinderGeometry(0.22*s, 0.22*s, 0.42*s, 18), M("#1D1D1D"), 0, 0.25*s, 0); add(new T3.CylinderGeometry(0.225*s, 0.225*s, 0.07*s, 18), M("#E63946"), 0, 0.08*s, 0); }
   if (id === "shades"){ [-1, 1].forEach(sd => add(new T3.BoxGeometry(0.2*s, 0.11*s, 0.04*s), M("#111111"), sd*0.13*s, -0.12*s, 0.31*s)); add(new T3.BoxGeometry(0.46*s, 0.03*s, 0.03*s), M("#111111"), 0, -0.09*s, 0.31*s); }
   if (id === "bow"){ [-1, 1].forEach(sd => { const b = add(new T3.ConeGeometry(0.12*s, 0.22*s, 4), M("#F497C4"), sd*0.12*s, 0.08*s, 0); b.rotation.z = sd*Math.PI/2; }); add(new T3.SphereGeometry(0.06*s, 8, 6), M("#E63970"), 0, 0.08*s, 0); }
+  if (id === "jelly"){ add(new T3.CylinderGeometry(0.3*s, 0.3*s, 0.03*s, 20), M("#FFFFFF"), 0, 0.02*s, 0); const j = add(new T3.CylinderGeometry(0.17*s, 0.24*s, 0.34*s, 16), new T3.MeshPhongMaterial({color: "#E63946", shininess: 90, transparent: true, opacity: 0.88}), 0, 0.2*s, 0); add(new T3.SphereGeometry(0.06*s, 10, 8), M("#C8102E"), 0, 0.42*s, 0); }
   if (id === "wizard"){ add(new T3.CylinderGeometry(0.36*s, 0.36*s, 0.03*s, 18), M("#3A2A7A"), 0, 0.02*s, 0); const c = add(new T3.ConeGeometry(0.22*s, 0.7*s, 16), M("#3A2A7A"), 0, 0.37*s, 0); c.rotation.z = 0.15; for (let k = 0; k < 4; k++) add(new T3.SphereGeometry(0.03*s, 6, 5), M("#FFD166"), Math.cos(k*1.7)*0.14*s, 0.2*s + k*0.08*s, Math.sin(k*1.7)*0.14*s); }
   return g;
 }
