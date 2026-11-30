@@ -5571,6 +5571,7 @@ function hunt3dPlay(me, mi, opt){
         kitInst(G, new T3.BoxGeometry(0.14, 0.9, 0.14), mat("#8D5B3C"), posts, true); }
       const sheep = Array.from({length: 6}, () => { const g = new T3.Group(), body = new T3.Mesh(new T3.IcosahedronGeometry(0.5, 1), mat("#FAFAF5")); body.scale.set(0.9, 0.8, 1.2); body.position.y = 0.7; body.castShadow = true; g.add(body);
         const hd2 = new T3.Mesh(new T3.BoxGeometry(0.3, 0.32, 0.36), mat("#2B2B2B")); hd2.position.set(0, 0.85, 0.62); g.add(hd2); [[-0.2, -0.3], [0.2, -0.3], [-0.2, 0.3], [0.2, 0.3]].forEach(([x, z]) => { const lg = new T3.Mesh(new T3.CylinderGeometry(0.05, 0.05, 0.45, 5), mat("#2B2B2B")); lg.position.set(x, 0.22, z); g.add(lg); }); scene.add(g);
+        { const old = [...g.children]; g.add(propModel(T3, "sheep", 1.5, {onload: () => old.forEach(c => c.visible = false)})); }
         const x = PAD.x0 + 1.5 + R()*(PAD.x1 - PAD.x0 - 3), z = PAD.z0 + 1.5 + R()*(PAD.z1 - PAD.z0 - 3); return {g, x, z, tx: x, tz: z, wt: R()*3, hop: 0, ry: R()*6}; });
       // ---- the apple orchard
       { const [ox, oz] = ORCH, apples = [], ot = []; for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++){ const x = ox + i*3.2, z = oz + j*3.2; ot.push([x, z, 1.1]); circ(x, z, 0.45); for (let k = 0; k < 6; k++){ const a = R()*6.28; apples.push({x: x + Math.cos(a)*0.9, y: H(x, z) + 2.1 + R()*0.8, z: z + Math.sin(a)*0.9}); } }
@@ -6425,8 +6426,8 @@ function hunt3dPlay(me, mi, opt){
         <div class="slp" id="compass" style="width:2.1rem;height:2.1rem;padding:0;justify-content:center"><span id="needle" style="display:block;width:0;height:0;border-left:.45rem solid transparent;border-right:.45rem solid transparent;border-bottom:1.1rem solid #FFD166"></span></div>`; };
     const want = () => targets[idx], wantObj = () => letters.find(o => !o.got && o.isTarget && o.l === want());
     let beaconT = 4; const beacon = dt => { if (S.beacon === false || done || !started) return; const tg = wantObj(); if (!tg || tg.x == null) return; const d = Math.hypot(tg.x - pos[0], tg.z - pos[1]); beaconT -= dt;
-      if (d < 28 && beaconT <= 0){ beaconT = 1.8 + Math.min(1, d/28)*4.2; speak(PHON[tg.l] || SAY[tg.l]); const h = $("beaconpip"); if (h){ h.textContent = d < 7 ? "🔊🔥 Very close!" : d < 15 ? "🔉 Getting warmer…" : "🔈 I can hear it…"; h.classList.remove("go"); void h.offsetWidth; h.classList.add("go"); } } };
-    const say = (m, sp) => { const f = $("fb"); if (f) f.textContent = m; speak(sp || m); };
+      if (d < 28 && beaconT <= 0){ beaconT = 2.6 + Math.min(1, d/28)*4.2; { const nmL = SAY_NAMES[tg.l] || tg.l; speak(d < 7 ? `Very close! ${nmL} is right near you!` : d < 15 ? `Getting warmer! ${nmL} is near.` : `I can hear ${nmL} somewhere over here.`); } const h = $("beaconpip"); if (h){ h.textContent = d < 7 ? "🔊🔥 Very close!" : d < 15 ? "🔉 Getting warmer…" : "🔈 I can hear it…"; h.classList.remove("go"); void h.offsetWidth; h.classList.add("go"); } } };
+    const say = (m, sp, who) => { const f = $("fb"); if (f) f.textContent = m; speak(sp || m, null, who ? {beast: who} : undefined); }, npcSay = (b, q) => say(`${nm(b)}: “${q}”`, q, b.l);
     const keys = {up:0, dn:0, lf:0, rt:0};
     ["up","dn","lf","rt"].forEach(id => { const b = $(id); b.onpointerdown = e => { e.preventDefault(); keys[id] = 1; }; b.onpointerup = b.onpointerleave = b.onpointercancel = () => keys[id] = 0; });
     const km = {ArrowUp:"up", ArrowDown:"dn", ArrowLeft:"lf", ArrowRight:"rt"};
@@ -6557,10 +6558,10 @@ function hunt3dPlay(me, mi, opt){
         else n.m.rotation.y = Math.atan2(pos[0] - n.x, pos[1] - n.z);
         n.m.position.set(n.x, H(n.x, n.z) + 0.42 + Math.abs(Math.sin(now/300 + n.hx))*0.05, n.z); n.bub.position.set(n.x, H(n.x, n.z) + 1.9 + Math.sin(now/300)*0.08, n.z); n.bub.visible = dP < 9 && n.cool === 0 && !done;
         if (dP < 2.3 && n.cool === 0 && !done && !paused){ n.cool = 9; const t2 = wantObj();
-          if (n.quest && quest && !quest.done){ if (!quest.started){ quest.started = true; say(`${nm(n.b)}: “Please can you find my 3 ${quest.thing}? ${quest.item}”`); hud(); }
-            else if (quest.got >= 3){ quest.done = true; award(6); confetti(); MUSIC.cheer(); banner("🏅 Quest done!", "#FFD166"); say(`${nm(n.b)}: “Thank you so much! You're a star!”`); S.quests = S.quests || {}; S.quests[MAP.id] = (S.quests[MAP.id] || 0) + 1; save(); hud(); }
-            else say(`${nm(n.b)}: “Found ${quest.got} of my ${quest.thing} so far. Keep looking!”`); }
-          else if (t2){ say(`${nm(n.b)}: “I saw ${opt.sound ? "the letter that says " + PHON[want()] : "a " + want()} ${t2.top != null ? "up on a lookout tower " : ""}${where(t2.x, t2.z)}!”`); }
+          if (n.quest && quest && !quest.done){ if (!quest.started){ quest.started = true; npcSay(n.b, `Please can you find my 3 ${quest.thing}? ${quest.item}`); hud(); }
+            else if (quest.got >= 3){ quest.done = true; award(6); confetti(); MUSIC.cheer(); banner("🏅 Quest done!", "#FFD166"); npcSay(n.b, "Thank you so much! You're a star!"); S.quests = S.quests || {}; S.quests[MAP.id] = (S.quests[MAP.id] || 0) + 1; save(); hud(); }
+            else npcSay(n.b, `Found ${quest.got} of my ${quest.thing} so far. Keep looking!`); }
+          else if (t2){ npcSay(n.b, `I saw ${opt.sound ? "the letter that says " + PHON[want()] : "a " + want()} ${t2.top != null ? "up on a lookout tower " : ""}${where(t2.x, t2.z)}!`); }
           buzz(15); } });
       if (quest) quest.items.forEach(it => { if (it.got) return; it.sp.visible = quest.started; it.sp.position.set(it.x, H(it.x, it.z) + 0.8 + Math.sin(now/300 + it.x)*0.12, it.z);
         if (quest.started && Math.hypot(it.x - pos[0], it.z - pos[1]) < 1 && !done){ it.got = true; G.remove(it.sp); quest.got++; SFX.pop && SFX.pop(); banner(`${quest.item} ${quest.got}/3`, "#FFD166"); if (quest.got >= 3) say(`That's all 3! Take them back to ${nm(byL(quest.who))}.`); hud(); } });
@@ -8518,7 +8519,7 @@ const WILBER_LEVELS = [
     spots: [[480, "🪨", "a rock"], [1000, "🗿", "the stone head"], [1450, "🥚", "a dragon egg"], [2150, "⛏️", "the mine cart"], [2650, "💎", "the crystal"], [3100, "🛖", "the hut"]], decor: ["🔥", "🪨"], check: 1800, chase: "lava", night: true }];
 
 /* Where's Wilber in 3D: the same level and the same game, drawn with the 3D models (side-on camera) */
-const W3_SPOT = {"🌳": ["oak", 2.2], "🏡": ["cottage", 2.2, 1], "🌵": ["cactus", 1.6], "🛢️": ["barrel", 1], "🪨": ["rock", 0.9], "☃️": ["snowman", 1.6], "🛖": ["igloo", 2.2, 1], "🍄": ["mushroom", 1], "⛺": ["stall", 1.8, 1], "🌻": ["bush", 1.1], "🪵": ["crates", 1], "🏕️": ["stall", 1.8, 1], "🎁": ["crates", 1], "🌲": ["pine", 2.3]};
+const W3_SPOT = {"🐑": ["sheep", 1.25, 1], "🦉": ["eagle", 0.9, 1], "🌳": ["oak", 2.2], "🏡": ["cottage", 2.2, 1], "🌵": ["cactus", 1.6], "🛢️": ["barrel", 1], "🪨": ["rock", 0.9], "☃️": ["snowman", 1.6], "🛖": ["igloo", 2.2, 1], "🍄": ["mushroom", 1], "⛺": ["stall", 1.8, 1], "🌻": ["bush", 1.1], "🪵": ["crates", 1], "🏕️": ["stall", 1.8, 1], "🎁": ["crates", 1], "🌲": ["pine", 2.3]};
 const W3_BACK = {meadow: [["oak", 3, 4.5], ["bush", 1, 1], ["cottage", 3.2, 0, 1], ["haystack", 1.2, 0, 1], ["windmill", 8, 0]], city: [["saloon", 4.5, 0, 1], ["cactus", 2.4, 2], ["watertower", 6, 0], ["wagon", 3.4, 0, 1], ["crates", 1.4, 1], ["lamp", 2.6, 1]],
   canyon: [["rock", 2.6, 4], ["cactus", 2.4, 2], ["minecart", 1.8, 0, 1]], ice: [["snowpine", 3.6, 4], ["igloo", 3.6, 0, 1], ["icecrystal", 1.2, 2], ["snowman", 2.2, 1], ["fishhut", 3, 0]],
   trees: [["oak", 4.2, 6], ["pine", 4.4, 4], ["bush", 1.1, 2], ["mushroom", 0.7, 2]], castle: [["lamp", 2.6, 1], ["topiary", 1.8, 1], ["cannon", 2.2, 0, 1], ["rosearch", 2.8, 0]],
@@ -8580,7 +8581,8 @@ function wilber3D(o){
     { const cx = X(L.check); add(new T3.CylinderGeometry(0.03, 0.03, 1.4, 6), "#5A3A1A", cx, 0.7, -0.3); const fl = add(new T3.PlaneGeometry(0.5, 0.32), M("#E63946", {side: T3.DoubleSide}), cx + 0.25, 1.24, -0.3); W3.flag = fl; }
     forks.forEach(fk => { const sx = X(fk.x - 40); kitModel(G, "signpost", [{x: sx, y: 0, z: -0.4, s: 1.9}]); const a = new T3.Sprite(new T3.SpriteMaterial({map: txt(`⬆️${fk.up[0]}`, "#06D6A0"), transparent: true})); a.scale.set(1.2, 0.6, 1); a.position.set(sx, 2.3, -0.3); sc.add(a);
       const b = new T3.Sprite(new T3.SpriteMaterial({map: txt(`➡️${fk.down[0]}`, "#3A86FF"), transparent: true})); b.scale.set(1.2, 0.6, 1); b.position.set(sx + 0.5, 1.6, -0.3); sc.add(b); const s3 = new T3.Sprite(new T3.SpriteMaterial({map: txt(fk.s + fk.s.toLowerCase(), "#1D2B4F", "#F2E6CF")})); s3.scale.set(0.9, 0.45, 1); s3.position.set(sx, 2.9, -0.3); sc.add(s3); });
-    enemies.forEach(en => { en.m = emo(en.e, 0.6); });
+    const ENM = {"🦂": ["scorpion", 0.75], "🐝": ["bee", 0.6], "🦇": ["bat", 0.8], "🦅": ["eagle", 0.9], "🦀": ["crab", 0.7], "⛄": ["snowman", 0.8, 1]};
+    enemies.forEach(en => { const md = ENM[en.e]; if (md){ en.m = propModel(T3, md[0], md[1], {center: true, byHeight: !!md[2]}); en.model = true; sc.add(en.m); } else en.m = emo(en.e, 0.6); });
     if (chase){ if (chase.kind === "boulder"){ W3.chaser = add(new T3.DodecahedronGeometry(0.97, 1), "#7A6A60", 0, 0.97, 0); }
       else if (chase.kind === "lava"){ W3.chaser = add(new T3.BoxGeometry(4, 5, 3), M("#FF5A1F", {emissive: "#C62800", transparent: true, opacity: 0.92}), 0, 2.2, -0.4, false); }
       else { W3.outl = ["X", "X"].map(l => { const m = meshyModel(T3, l); m.group.scale.setScalar(0.42); m.run = true; m.spd = 4; m.group.rotation.y = Math.PI/2; sc.add(m.group); return m; }); } }
@@ -8600,7 +8602,7 @@ function wilber3D(o){
           sp.wolf.group.position.set(X(sp.x) + fly*0.4, k2*0.3 + fly, 0.2); sp.wolf.group.scale.setScalar(0.42*k2); } sp.wolf.update(now, 0); } });
       W3.env.position.y = POST.h*U + 0.3 + Math.sin(t*3)*0.06; W3.flag.rotation.y = Math.sin(t*3)*0.25;
       if (s.found && !W3.party){ W3.party = 1; W3.mate.emote = {k: "party", t0: now}; } W3.mate.update(now, 0);
-      enemies.forEach(en => { en.m.visible = en.alive; if (!en.alive) return; en.m.position.set(X(en.x + 15), Y(en.y + 15), 0.1); en.m.material.rotation = en.kind === "roll" ? -t*en.dir*6 : 0; en.m.scale.x = (en.dir > 0 ? -1 : 1)*0.6; });
+      enemies.forEach(en => { en.m.visible = en.alive; if (!en.alive) return; en.m.position.set(X(en.x + 15), Y(en.y + 15), 0.1); if (en.model){ en.m.rotation.set(0, en.dir > 0 ? Math.PI/2 : -Math.PI/2, en.kind === "roll" ? 0 : 0); if (en.kind === "roll") en.m.rotation.x = -t*6; if (en.kind === "fly") en.m.position.y += Math.sin(t*12)*0.03; if (en.kind === "walk" || en.kind === "roll") en.m.position.y = Y(en.y + 30) + (en.e === "⛄" ? 0.4 : 0.3); } else { en.m.material.rotation = en.kind === "roll" ? -t*en.dir*6 : 0; en.m.scale.x = (en.dir > 0 ? -1 : 1)*0.6; } });
       if (chase){ const vis = chase.started; if (W3.chaser){ W3.chaser.visible = vis; W3.chaser.position.x = X(chase.x) - (chase.kind === "lava" ? 1.8 : 0); if (chase.kind === "boulder") W3.chaser.rotation.z = -chase.x/58; }
         if (W3.outl) W3.outl.forEach((m, k) => { m.group.visible = vis; m.group.position.set(X(chase.x) - k, 0, k ? -0.4 : 0.1); m.update(now, 1); }); }
       // Frisk
