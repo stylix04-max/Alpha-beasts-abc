@@ -525,6 +525,10 @@ body.huntfs .top{visibility:hidden}
 .kanums{display:grid;gap:.35rem;margin:.5rem auto;max-width:22rem}
 .kanum{aspect-ratio:1;border-radius:.6rem;border:3px solid #E0533D;background:#fff;font:800 1.1rem Poppins,sans-serif;color:#333;cursor:pointer}
 .kanum.here{background:#FFE9A8}.kanum.yes{background:#B8F0B0;border-color:#2A9D8F}.kanum.no{opacity:.35}
+.w3mode{display:flex;justify-content:center;gap:.5rem;margin:.6rem 0}
+.w3canvas{position:absolute;left:0;top:0;width:100%!important;height:100%!important;border-radius:16px}
+.cgwrap canvas#cg{position:relative;z-index:1}
+.cgwrap .slhud{z-index:2}
 .ggstage{position:relative;height:300px;border-radius:16px;overflow:hidden;background:#2A1640;margin-bottom:.5rem}
 .ggstage.flat{background:radial-gradient(circle at 60% 60%,#FFE08A,#2A1640 70%)}
 .ggcanvas{position:absolute;inset:0;width:100%!important;height:100%!important}
@@ -8513,6 +8517,106 @@ const WILBER_LEVELS = [
     items: [[300, 270, "fish"], [420, 270, "boots"], [900, 270, "fish"], [1540, 160, "fish"], [1600, 160, "glide"], [2060, 100, "fish"], [2590, 150, "star"], [3000, 270, "fish"]],
     spots: [[480, "🪨", "a rock"], [1000, "🗿", "the stone head"], [1450, "🥚", "a dragon egg"], [2150, "⛏️", "the mine cart"], [2650, "💎", "the crystal"], [3100, "🛖", "the hut"]], decor: ["🔥", "🪨"], check: 1800, chase: "lava", night: true }];
 
+/* Where's Wilber in 3D: the same level and the same game, drawn with the 3D models (side-on camera) */
+const W3_SPOT = {"🌳": ["oak", 2.2], "🏡": ["cottage", 2.2, 1], "🌵": ["cactus", 1.6], "🛢️": ["barrel", 1], "🪨": ["rock", 0.9], "☃️": ["snowman", 1.6], "🛖": ["igloo", 2.2, 1], "🍄": ["mushroom", 1], "⛺": ["stall", 1.8, 1], "🌻": ["bush", 1.1], "🪵": ["crates", 1], "🏕️": ["stall", 1.8, 1], "🎁": ["crates", 1], "🌲": ["pine", 2.3]};
+const W3_BACK = {meadow: [["oak", 3, 4.5], ["bush", 1, 1], ["cottage", 3.2, 0, 1], ["haystack", 1.2, 0, 1], ["windmill", 8, 0]], city: [["saloon", 4.5, 0, 1], ["cactus", 2.4, 2], ["watertower", 6, 0], ["wagon", 3.4, 0, 1], ["crates", 1.4, 1], ["lamp", 2.6, 1]],
+  canyon: [["rock", 2.6, 4], ["cactus", 2.4, 2], ["minecart", 1.8, 0, 1]], ice: [["snowpine", 3.6, 4], ["igloo", 3.6, 0, 1], ["icecrystal", 1.2, 2], ["snowman", 2.2, 1], ["fishhut", 3, 0]],
+  trees: [["oak", 4.2, 6], ["pine", 4.4, 4], ["bush", 1.1, 2], ["mushroom", 0.7, 2]], castle: [["lamp", 2.6, 1], ["topiary", 1.8, 1], ["cannon", 2.2, 0, 1], ["rosearch", 2.8, 0]],
+  prairie: [["cactus", 2.4, 2], ["wagon", 3.4, 0, 1], ["rock", 1.8, 2], ["haystack", 1.2, 1, 1], ["watertower", 6, 0]], woods: [["pine", 4, 5], ["oak", 3.6, 3], ["mushroom", 0.8, 2], ["rock", 1.2, 1]],
+  falls: [["oak", 3.4, 3], ["rock", 1.8, 2], ["bush", 1.1, 2], ["pine", 3.6, 2]], volcano: [["rock", 2.8, 5]]};
+function wilber3D(o){
+  const W3 = {ready: false}, {L, GY, LEN, VW, P, solids, movers, springs, spikes, enemies, items, mud, letters, forks, spots, POST, MATE, chase, parts, host, st} = o, U = 1/60;
+  const X = px => px*U, Y = py => (GY - py)*U;
+  loadThree().then(() => { if (!document.contains(host)) return;
+    const T3 = THREE, w = host.clientWidth, h = host.clientHeight, R = new T3.WebGLRenderer({antialias: true}); R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); R.setSize(w, h); R.shadowMap.enabled = true; R.shadowMap.type = T3.PCFSoftShadowMap;
+    R.domElement.className = "w3canvas"; host.prepend(R.domElement);
+    const sc = new T3.Scene(), night = !!L.night, style = L.style || (L.ice ? "ice" : L.indoor ? "castle" : "meadow");
+    { const c = document.createElement("canvas"); c.width = 4; c.height = 256; const g = c.getContext("2d"), gr = g.createLinearGradient(0, 0, 0, 256); gr.addColorStop(0, L.sky[0]); gr.addColorStop(1, L.sky[1]); g.fillStyle = gr; g.fillRect(0, 0, 4, 256); sc.background = new T3.CanvasTexture(c); }
+    sc.fog = new T3.Fog(L.sky[1], 30, 95);
+    sc.add(new T3.HemisphereLight(0xffffff, night ? 0x223355 : 0x667755, night ? 0.5 : 0.85));
+    const sun = new T3.DirectionalLight(night ? 0xbfd0ff : 0xfff3dd, night ? 0.45 : 0.8); sun.castShadow = true; sun.shadow.mapSize.set(1024, 1024); Object.assign(sun.shadow.camera, {left: -9, right: 9, top: 8, bottom: -4, far: 40}); sc.add(sun, sun.target);
+    const cam = new T3.PerspectiveCamera(40, w/h, 0.1, 160), half = VW*U/2, dist = half/(Math.tan(20*Math.PI/180)*w/h);
+    const M = (c, e) => new T3.MeshLambertMaterial(Object.assign({color: c}, e || {}));
+    const add = (geo, m, x, y, z, sh) => { const ob = new T3.Mesh(geo, typeof m === "string" ? M(m) : m); ob.position.set(x, y, z); if (sh !== false){ ob.castShadow = true; ob.receiveShadow = true; } sc.add(ob); return ob; };
+    const G = {T3, scene: sc, rand: Math.random};
+    const TEX = {}, emo = (e, s) => { const t = TEX[e] || (TEX[e] = (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"); g.font = "100px system-ui, Apple Color Emoji, Segoe UI Emoji"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(e, 64, 72); const tx = new T3.CanvasTexture(c); return tx; })());
+      const sp = new T3.Sprite(new T3.SpriteMaterial({map: t, transparent: true, depthWrite: false})); sp.scale.set(s, s, 1); sc.add(sp); return sp; };
+    const txt = (t, col, bg) => { const c = document.createElement("canvas"); c.width = 256; c.height = 128; const g = c.getContext("2d"); if (bg){ g.fillStyle = bg; g.fillRect(0, 0, 256, 128); } g.fillStyle = col; g.font = "bold 64px system-ui, Apple Color Emoji"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(t, 128, 68); return new T3.CanvasTexture(c); };
+    // ground, platforms and the stuff below the gaps
+    const soil = M(L.soil), top = M(L.ice ? "#F4FAFF" : L.top);
+    solids.filter(s => s.ground).forEach(s => { add(new T3.BoxGeometry(s.w*U, 3, 3.4), soil, X(s.x + s.w/2), -1.62, -0.6); add(new T3.BoxGeometry(s.w*U + 0.02, 0.24, 3.42), top, X(s.x + s.w/2), -0.1, -0.6); });
+    const plankM = L.indoor ? M("#B5AECB") : L.ice ? M("#CFEAF8") : M("#A8743A"), plankTop = M(L.ice ? "#FFFFFF" : L.indoor ? "#D7D1E6" : L.top);
+    solids.filter(s => s.oneway).forEach(s => { add(new T3.BoxGeometry(s.w*U, 16*U, 1.3), plankM, X(s.x + s.w/2), Y(s.y) - 8*U, 0); add(new T3.BoxGeometry(s.w*U, 0.05, 1.32), plankTop, X(s.x + s.w/2), Y(s.y) + 0.01, 0, false); });
+    const moverM = movers.map(m => add(new T3.BoxGeometry(m.w*U, 16*U, 1.3), M(L.ice ? "#BFE6F7" : "#9A8BC0"), 0, 0, 0));
+    { const below = style === "volcano" ? M("#FF5A1F", {emissive: "#B32A00"}) : L.water || L.ice ? new T3.MeshPhongMaterial({color: L.ice ? "#3A86FF" : "#3FA9E0", shininess: 90}) : M(L.soil);
+      const pit = add(new T3.BoxGeometry(LEN*U + 20, 0.2, 3.4), below, X(LEN/2), style === "volcano" || L.water || L.ice ? -0.7 : -2.6, -0.6, false); pit.receiveShadow = true; }
+    springs.forEach(sp => { sp.m = add(new T3.CylinderGeometry(0.28, 0.28, 0.1, 16), "#6A4C93", X(sp.x + sp.w/2), 0.2, 0); sp.c = add(new T3.CylinderGeometry(0.18, 0.18, 0.18, 10), "#B9A8DE", X(sp.x + sp.w/2), 0.08, 0); });
+    spikes.forEach(sk => { for (let x = sk.x; x < sk.x + sk.w; x += 14) add(new T3.ConeGeometry(0.11, 0.3, 6), "#C9C9D6", X(x + 7), 0.15, 0); });
+    mud.forEach(m => { const col2 = {mud: "#6B4A2A", sand: "#C9A15A", snow: "#FFFFFF", jam: "#C2185B", briar: "#2F5A2A", tar: "#1E1414"}[L.mudLook || "mud"]; const md = add(new T3.CylinderGeometry(1, 1, 0.06, 24), col2, X(m.x + m.w/2), 0.03, 0, false); md.scale.set(m.w*U/2 + 0.1, 1, 0.7); md.receiveShadow = true; });
+    // the scenery behind (and a little in front)
+    { const set = W3_BACK[style] || W3_BACK.meadow, R0 = (() => { let s = 7; return () => (s = (s*16807) % 2147483647)/2147483647; })(), groundAt = x => solids.some(s => s.ground && x > s.x + 20 && x < s.x + s.w - 20);
+      set.forEach(([name, size, perUnit, wide], k) => { const list = []; const n = perUnit ? Math.round(LEN*U/14*perUnit) : Math.max(1, Math.round(LEN*U/30));
+        for (let i = 0; i < n; i++){ const x = R0()*LEN, z = L.indoor ? -1.7 - R0()*1.2 : perUnit ? -2.2 - R0()*7 : -6 - R0()*6; if (!groundAt(x) && z > -2.8) continue; list.push({x: X(x), y: -0.05, z, ry: (R0() - .5)*1.2, s: size*(0.8 + R0()*0.4)}); }
+        kitModel(G, name, list, wide ? {byWidth: true} : {}); });
+      if (!L.indoor){ [[L.hills, -48, 14], [L.hills2, -34, 8]].forEach(([c, z, hh]) => { for (let x = -30; x < LEN*U + 50; x += 18){ const m = add(new T3.SphereGeometry(1, 20, 12), M(c), x + (x*7) % 5, -2, z, false); m.scale.set(13, hh*(0.6 + ((x*13) % 7)/10), 5); } }); }
+      else { const bt = (() => { const c = document.createElement("canvas"); c.width = c.height = 256; const g = c.getContext("2d"); g.fillStyle = "#6E6688"; g.fillRect(0, 0, 256, 256); for (let r = 0; r < 8; r++) for (let k = -1; k < 5; k++){ const v = 100 + Math.random()*30 | 0; g.fillStyle = `rgb(${v},${v - 8},${v + 30})`; g.fillRect(k*64 + (r % 2)*32 + 3, r*32 + 3, 58, 26); } const t = new T3.CanvasTexture(c); t.wrapS = t.wrapT = T3.RepeatWrapping; t.repeat.set((LEN*U + 40)/3, 4); return t; })();
+        add(new T3.BoxGeometry(LEN*U + 40, 12, 0.4), new T3.MeshLambertMaterial({map: bt}), X(LEN/2), 5, -3.4);
+        for (let x = 2; x < LEN*U; x += 5.5){ add(new T3.BoxGeometry(1.3, 2.3, 0.12), "#3A2E55", x, 3.6, -3.18, false); add(new T3.BoxGeometry(1.05, 2.05, 0.1), M("#FFE3A0", {emissive: "#8A6A20"}), x, 3.6, -3.12, false); add(new T3.BoxGeometry(0.08, 2.05, 0.12), "#3A2E55", x, 3.6, -3.08, false); add(new T3.BoxGeometry(1.05, 0.08, 0.12), "#3A2E55", x, 3.7, -3.08, false);
+          const b = add(new T3.PlaneGeometry(0.7, 1.8), M(RB[Math.floor(x) % 7], {side: T3.DoubleSide}), x + 2.7, 4, -3.1, false); const tip = add(new T3.ConeGeometry(0.35, 0.4, 3), M(RB[Math.floor(x) % 7]), x + 2.7, 2.95, -3.1, false); tip.rotation.z = Math.PI; tip.scale.z = 0.1;
+          add(new T3.CylinderGeometry(0.06, 0.06, 0.9, 6), "#2B2F45", x + 2.7, 1.6, -3.0); add(new T3.SphereGeometry(0.14, 10, 8), new T3.MeshBasicMaterial({color: "#FFB347"}), x + 2.7, 2.1, -3.0, false); } }
+      if (!L.indoor) kitFlowers(G, Array.from({length: Math.round(LEN*U*1.2)}, () => { const x = R0()*LEN; return groundAt(x) ? [X(x), 0.9 + R0()*0.8] : null; }).filter(Boolean), null); }
+    // letters, items, hiding places, the post box, the checkpoint
+    letters.forEach(lt => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"); g.fillStyle = hexOf(byL(lt.ch)); g.fillRect(0, 0, 128, 128); g.fillStyle = "#fff"; g.font = "900 88px Poppins, Arial Black"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(lt.ch, 64, 70);
+      lt.m = add(new T3.BoxGeometry(0.5, 0.5, 0.5), new T3.MeshLambertMaterial({map: new T3.CanvasTexture(c)}), X(lt.x), Y(lt.y), 0); });
+    items.forEach(it => { if (it.type === "fish"){ it.m = propModel(T3, "fish", 0.5); sc.add(it.m); } else it.m = emo({boots: "👟", star: "⭐", mag: "🔍", glide: "🐑"}[it.type], 0.55); });
+    spots.forEach(sp => { const pr = W3_SPOT[sp.e]; sp.g = new T3.Group(); sp.g.position.set(X(sp.x), 0, -0.55); sc.add(sp.g);
+      if (pr){ const m = propModel(T3, pr[0], pr[1], pr[2] ? {} : {byHeight: true}); sp.g.add(m); } else { const s2 = emo(sp.e, 1.1); sc.remove(s2); s2.position.y = 0.55; sp.g.add(s2); }
+      if (sp.wilber){ sp.wolf = meshyModel(T3, "W"); sp.wolf.group.scale.setScalar(0.42); sp.wolf.group.visible = false; sc.add(sp.wolf.group); }
+      sp.mark = emo("✅", 0.4); sp.mark.visible = false; sp.eyes = emo("👀", 0.35); sp.eyes.visible = false; sp.sp = [0, 1, 2, 3, 4].map(() => { const s3 = emo("✨", 0.3); s3.visible = false; return s3; }); });
+    { const px = X(POST.x + POST.w/2), ph = POST.h*U; add(new T3.CylinderGeometry(POST.w*U/2, POST.w*U/2 + 0.04, ph - 0.3, 24), "#C8102E", px, (ph - 0.3)/2, 0); add(new T3.SphereGeometry(POST.w*U/2 + 0.02, 24, 12, 0, Math.PI*2, 0, Math.PI/2), "#C8102E", px, ph - 0.3, 0);
+      add(new T3.BoxGeometry(POST.w*U*0.7, 0.1, 0.1), "#1A1A1A", px, ph - 0.6, POST.w*U/2 - 0.02, false); const sgn = add(new T3.PlaneGeometry(POST.w*U*0.8, 0.36), new T3.MeshBasicMaterial({map: txt("FINISH", "#1D2B4F", "#FFD166")}), px, ph - 1.1, POST.w*U/2 + 0.03, false);
+      add(new T3.CylinderGeometry(POST.w*U/2 + 0.1, POST.w*U/2 + 0.1, 0.16, 24), "#A00D24", px, 0.08, 0); W3.env = emo("✉️", 0.45); W3.env.position.set(px, ph + 0.3, 0); }
+    W3.mate = meshyModel(T3, MATE); W3.mate.group.scale.setScalar(0.42); W3.mate.group.position.set(X(POST.x + POST.w + 40), 0, -0.2); W3.mate.group.rotation.y = -0.6; sc.add(W3.mate.group);
+    { const cx = X(L.check); add(new T3.CylinderGeometry(0.03, 0.03, 1.4, 6), "#5A3A1A", cx, 0.7, -0.3); const fl = add(new T3.PlaneGeometry(0.5, 0.32), M("#E63946", {side: T3.DoubleSide}), cx + 0.25, 1.24, -0.3); W3.flag = fl; }
+    forks.forEach(fk => { const sx = X(fk.x - 40); kitModel(G, "signpost", [{x: sx, y: 0, z: -0.4, s: 1.9}]); const a = new T3.Sprite(new T3.SpriteMaterial({map: txt(`⬆️${fk.up[0]}`, "#06D6A0"), transparent: true})); a.scale.set(1.2, 0.6, 1); a.position.set(sx, 2.3, -0.3); sc.add(a);
+      const b = new T3.Sprite(new T3.SpriteMaterial({map: txt(`➡️${fk.down[0]}`, "#3A86FF"), transparent: true})); b.scale.set(1.2, 0.6, 1); b.position.set(sx + 0.5, 1.6, -0.3); sc.add(b); const s3 = new T3.Sprite(new T3.SpriteMaterial({map: txt(fk.s + fk.s.toLowerCase(), "#1D2B4F", "#F2E6CF")})); s3.scale.set(0.9, 0.45, 1); s3.position.set(sx, 2.9, -0.3); sc.add(s3); });
+    enemies.forEach(en => { en.m = emo(en.e, 0.6); });
+    if (chase){ if (chase.kind === "boulder"){ W3.chaser = add(new T3.DodecahedronGeometry(0.97, 1), "#7A6A60", 0, 0.97, 0); }
+      else if (chase.kind === "lava"){ W3.chaser = add(new T3.BoxGeometry(4, 5, 3), M("#FF5A1F", {emissive: "#C62800", transparent: true, opacity: 0.92}), 0, 2.2, -0.4, false); }
+      else { W3.outl = ["X", "X"].map(l => { const m = meshyModel(T3, l); m.group.scale.setScalar(0.42); m.run = true; m.spd = 4; m.group.rotation.y = Math.PI/2; sc.add(m.group); return m; }); } }
+    // Frisk
+    const fr = meshyModel(T3, "F"), fg = new T3.Group(); fr.group.scale.setScalar(0.43); fr.run = true; fg.add(fr.group); sc.add(fg);
+    const pPool = Array.from({length: 90}, () => { const m = new T3.Mesh(new T3.SphereGeometry(0.05, 6, 4), new T3.MeshBasicMaterial({color: "#ffffff", transparent: true})); m.visible = false; sc.add(m); return m; });
+    W3.draw = (t, dt) => { const s = st(), now = performance.now()/1000, cx = X(s.camX + VW/2);
+      cam.position.set(cx, 2.55, dist); cam.lookAt(cx, 1.85, 0); sun.position.set(cx + 4, 12, 7); sun.target.position.set(cx, 0, 0);
+      movers.forEach((m, i) => moverM[i].position.set(X(m.x + m.w/2), Y(m.y) - 8*U, 0));
+      springs.forEach(sp => { const q = sp.sq > 0 ? 0.5 : 1; sp.c.scale.y = q; sp.m.position.y = 0.2*q; });
+      letters.forEach(lt => { lt.m.visible = !lt.got; lt.m.position.y = Y(lt.y) + Math.sin(t*3 + lt.x)*0.06; lt.m.rotation.y = t*1.5; });
+      items.forEach(it => { it.m.visible = !it.got; it.m.position.set(X(it.x), Y(it.y) + Math.sin(t*3 + it.x)*0.05 - (it.type === "fish" ? 0.2 : 0), 0.1); if (it.type === "fish") it.m.rotation.y = t*2; });
+      spots.forEach(sp => { sp.g.rotation.z = sp.shake > 0 ? Math.sin(t*50)*0.06 : 0; sp.mark.visible = sp.checked; if (sp.checked){ if (!sp.markSet){ sp.markSet = 1; if (!sp.wilber){ sc.remove(sp.mark); sp.mark = emo("✖️", 0.4); } } sp.mark.position.set(X(sp.x) + 0.3, 2.1, -0.3); }
+        sp.eyes.visible = sp.wilber && !sp.checked && Math.sin(t*1.3 + sp.x) > 0.97; sp.eyes.position.set(X(sp.x) + 0.35, 1.05, 0.1);
+        sp.sp.forEach((s2, k) => { s2.visible = sp.wilber && P.mag > 0 && !sp.checked; s2.position.set(X(sp.x) + Math.cos(t*3 + k)*0.6, 0.7 + Math.sin(t*3 + k)*0.5, 0.2); });
+        if (sp.wolf){ const on = sp.pop > 0; sp.wolf.group.visible = on; if (on){ if (!sp.wolf.shown){ sp.wolf.shown = 1; sp.wolf.emote = {k: "win", t0: now}; } const fly = Math.max(0, 0.9 - sp.pop)*3.6, k2 = Math.min(1, (2.2 - sp.pop)*4);
+          sp.wolf.group.position.set(X(sp.x) + fly*0.4, k2*0.3 + fly, 0.2); sp.wolf.group.scale.setScalar(0.42*k2); } sp.wolf.update(now, 0); } });
+      W3.env.position.y = POST.h*U + 0.3 + Math.sin(t*3)*0.06; W3.flag.rotation.y = Math.sin(t*3)*0.25;
+      if (s.found && !W3.party){ W3.party = 1; W3.mate.emote = {k: "party", t0: now}; } W3.mate.update(now, 0);
+      enemies.forEach(en => { en.m.visible = en.alive; if (!en.alive) return; en.m.position.set(X(en.x + 15), Y(en.y + 15), 0.1); en.m.material.rotation = en.kind === "roll" ? -t*en.dir*6 : 0; en.m.scale.x = (en.dir > 0 ? -1 : 1)*0.6; });
+      if (chase){ const vis = chase.started; if (W3.chaser){ W3.chaser.visible = vis; W3.chaser.position.x = X(chase.x) - (chase.kind === "lava" ? 1.8 : 0); if (chase.kind === "boulder") W3.chaser.rotation.z = -chase.x/58; }
+        if (W3.outl) W3.outl.forEach((m, k) => { m.group.visible = vis; m.group.position.set(X(chase.x) - k, 0, k ? -0.4 : 0.1); m.update(now, 1); }); }
+      // Frisk
+      const run = P.onGround && Math.abs(P.vx) > 20; fr.spd = Math.abs(P.vx)/60;
+      fg.position.set(X(P.x + P.w/2), Y(P.y + P.h) + (P.onGround ? 0 : 0), 0); fg.rotation.y += ((P.face > 0 ? Math.PI/2 : -Math.PI/2) - fg.rotation.y)*Math.min(1, dt*14);
+      fg.rotation.z = P.flip > 0 ? -P.face*(1 - P.flip/0.45)*Math.PI*2 : 0; fr.group.position.y = P.flip > 0 ? 0 : 0;
+      fg.visible = !(s.found && s.finT > 0.6) && !(P.hurtT > 0 && Math.floor(t*14) % 2); if (s.found){ fg.scale.setScalar(Math.max(0.05, 1 - s.finT*1.6)); }
+      fr.update(now, run ? 1 : 0);
+      // sparkles and puffs
+      pPool.forEach((m, i) => { const p = parts[i]; if (!p){ m.visible = false; return; } m.visible = true; m.position.set(X(p.x), Y(p.y), 0.3); m.material.color.set(p.c); m.material.opacity = Math.max(0, Math.min(1, p.life*2)); m.scale.setScalar(p.r/3); });
+      R.render(sc, cam); };
+    W3.dispose = () => R.dispose(); W3.ready = true;
+  }).catch(() => {});
+  return W3;
+}
+
 function wilberResults(level, R){
   const L = WILBER_LEVELS[level - 1];
   S.wilberBoard = S.wilberBoard || {}; S.wilberBest = S.wilberBest || {};
@@ -8545,9 +8649,11 @@ function wilber(level){
     render(`${header("Where's Wilber?", "games", "Games")}
       <div class="card"><p class="say">Wilber the wolf, master of disguise, is hiding somewhere in every level. Help Frisk find him!</p>
         <div class="wlvls">${WILBER_LEVELS.map((L, i) => `<button class="wlvl" data-l="${i + 1}" ${i + 1 > unlocked ? "disabled" : ""}><span>${i + 1 > unlocked ? "🔒" : L.e}</span><b>${i + 1}. ${L.name}</b>${L.tag === "chase" ? `<small class="wtag">🏃 Chase!</small>` : L.tag === "split" ? `<small class="wtag">🔀 Two paths</small>` : ""}${(S.wilberBest || {})[i + 1] ? `<small class="wbest">🏆 ${S.wilberBest[i + 1].s} · ⏱️ ${S.wilberBest[i + 1].t.toFixed(1)}s</small>` : ""}</button>`).join("")}</div>
+        <div class="w3mode"><button class="btn ${S.wilber3d === false ? "" : "ghost"}" data-m="2">🎨 2D</button><button class="btn ${S.wilber3d === false ? "ghost" : ""}" data-m="3">🧊 3D</button></div>
         <p class="note">Run with ◀︎ ▶︎, jump with ⤴, and tap ⤴ again in the air for a double jump. Three Wilbers hide in every level: touch the hiding places to find them, then jump into the giant 📮 post box at the end to finish! Grab 👟 for speed, ⭐ to be unstoppable, 🔍 to see where Wilber is hiding and 🐑 to float. Collect the letters W I L B E R for a bonus star, and watch out for sticky mud! Jump on baddies to bop them!</p></div>`);
     speak("Where's Wilber? Help Frisk find him!");
-    app.querySelectorAll(".wlvl").forEach(el => el.onclick = () => wilber(+el.dataset.l)); return;
+    app.querySelectorAll(".wlvl").forEach(el => el.onclick = () => wilber(+el.dataset.l));
+    app.querySelectorAll(".w3mode [data-m]").forEach(el => el.onclick = () => { S.wilber3d = el.dataset.m === "3"; save(); wilber(); }); return;
   }
   const L = WILBER_LEVELS[level - 1], LEN = L.len + 280; // room at the end for the post box
   const bestT = ((S.wilberBest || {})[level] || {}).t || 0;
@@ -8577,6 +8683,7 @@ function wilber(level){
   const P = {x: 60, y: GY - 60, w: 30, h: 56, vx: 0, vy: 0, onGround: false, face: 1, hearts: 3, hurtT: 0, boots: 0, star: 0, mag: 0, ride: null, coyote: 0, jumpBuf: 0};
   let checkX = 60, fish = 0, camX = 0, over = false, found = false, wolves = 0, finT = 0, msg = "", msgT = 0, keyL = false, keyR = false, keyJ = false, jumpHeld = false, tStart = performance.now(), tEnd = 0;
   const say = (m, t) => { msg = m; msgT = t || 1.8; };
+  const W3 = S.wilber3d === false ? null : wilber3D({L, GY, LEN, VW, P, solids, movers, springs, spikes, enemies, items, mud, letters, forks, spots, POST, MATE, chase, parts, host: G.cv.parentElement, st: () => ({camX, found, finT})}); if (W3) G.cv.style.background = "transparent";
   const hold = (id, set) => { const b = $(id); b.onpointerdown = e => { e.preventDefault(); set(true); }; b.onpointerup = b.onpointerleave = b.onpointercancel = () => set(false); };
   hold("wl", v => keyL = v); hold("wr", v => keyR = v); hold("wj", v => { keyJ = v; if (v) P.jumpBuf = 0.15; });
   const kd = e => { if (e.key === "ArrowLeft") keyL = true; if (e.key === "ArrowRight") keyR = true; if (e.key === "ArrowUp" || e.key === " "){ keyJ = true; P.jumpBuf = 0.15; } }, ku = e => { if (e.key === "ArrowLeft") keyL = false; if (e.key === "ArrowRight") keyR = false; if (e.key === "ArrowUp" || e.key === " ") keyJ = false; };
@@ -8665,6 +8772,7 @@ function wilber(level){
     parts.forEach(p => { p.life -= dt; p.vy += 400*dt; p.x += p.vx*dt; p.y += p.vy*dt; }); for (let i = parts.length - 1; i >= 0; i--) if (parts[i].life <= 0) parts.splice(i, 1);
     camX += ((Math.max(0, Math.min(LEN - VW, P.x - VW*0.38))) - camX)*Math.min(1, dt*6);
     // ---------- draw ----------
+    if (W3 && W3.ready){ g.clearRect(0, 0, W, H); W3.draw(t, dt); } else {
     g.save(); g.scale(SC, SC);
     const sky = g.createLinearGradient(0, 0, 0, VH); sky.addColorStop(0, L.sky[0]); sky.addColorStop(1, L.sky[1]); g.fillStyle = sky; g.fillRect(0, 0, VW, VH);
     if (L.night){ g.fillStyle = "#FFF6C8"; g.beginPath(); g.arc(340, 60, 26, 0, 7); g.fill(); for (let k = 0; k < 40; k++){ g.fillStyle = `rgba(255,255,255,${0.4 + 0.4*Math.sin(t*2 + k)})`; g.fillRect((k*97) % VW, (k*53) % 180, 2, 2); } }
@@ -8743,7 +8851,7 @@ function wilber(level){
       if (P.star > 0){ g.shadowColor = "#FFD54A"; g.shadowBlur = 18; }
       if (frisk.complete && frisk.naturalWidth){ const h = 74, w = h*frisk.naturalWidth/frisk.naturalHeight; g.drawImage(frisk, -w/2, -h, w, h); } else { g.font = "52px system-ui"; g.fillText("🦊", 0, -28); }
       g.restore(); if (P.boots > 0){ g.font = "14px system-ui"; g.fillText("💨", P.x - P.face*14 + 15, P.y + P.h - 8); } }
-    g.restore();
+    g.restore(); }
     // HUD
     const h = $("hud"); if (h) h.innerHTML = `<div class="slp now" style="--c:var(--stealth)"><span class="av">F</span><span class="nm">${"❤️".repeat(Math.max(0, P.hearts))} 🐟${fish}</span><span class="sq">🐺 ${wolves}/${WANT}</span></div><div class="slp"><span class="nm">🔤 ${lettersGot}/6</span></div><div class="slp"><span class="nm">${L.e} ⏱️ ${((tEnd || performance.now()) - tStart)/1000 < 0 ? "0.0" : (((tEnd || performance.now()) - tStart)/1000).toFixed(1)}${bestT ? ` <small style="opacity:.75">best ${bestT.toFixed(1)}</small>` : ""}</span></div>`;
     if (msgT > 0){ msgT -= dt; g.save(); g.scale(SC, SC); g.fillStyle = "rgba(29,43,79,.85)"; g.beginPath(); g.roundRect ? g.roundRect(VW/2 - 150, VH - 52, 300, 36, 14) : g.rect(VW/2 - 150, VH - 52, 300, 36); g.fill(); g.fillStyle = "#FFFFFF"; g.font = "bold 16px system-ui"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(msg, VW/2, VH - 34); g.restore(); }
