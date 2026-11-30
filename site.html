@@ -431,6 +431,10 @@
   .gal-head .gl { width:38px; height:38px; border-radius:50%; background:var(--tc); color:#fff; display:grid; place-items:center; font-weight:800; font-size:1.2rem; }
   .gal-head b { font-size:1rem; } .gal-head small { display:block; opacity:.7; }
   .gal-view { height:340px; display:grid; place-items:center; background:#fafafa; position:relative; }
+  .gal-head { cursor:pointer; } .gal-head > div { flex:1; }
+  .gal-meet { font-weight:800; font-size:.85rem; color:var(--tc); background:#fff; border-radius:999px; padding:5px 11px; box-shadow:0 2px 6px rgba(0,0,0,.08); }
+  .gal-view { cursor:pointer; }
+  .gal-soon { text-align:center; } .gal-soon span { font-size:7rem; font-weight:900; line-height:1; } .gal-soon p { margin:6px 16px 0; color:var(--muted); }
   .gal-view img { max-width:92%; max-height:320px; object-fit:contain; }
   .gal-view model-viewer { width:100%; height:340px; background:radial-gradient(circle at 50% 40%, #fff, #e9eef7); }
   .gal-tabs { display:flex; border-top:1px solid #eee; }
@@ -446,7 +450,7 @@
     <a class="brand display" href="#top">A<span>Z</span>oomals<sup style="font-size:.45em;vertical-align:super;margin-left:.15em">™</sup></a>
     <div class="navlinks">
       <a href="#books">Books</a>
-      <a href="#roster">AZoomals</a>
+      <a href="#gallery">AZoomals</a>
       <a href="#videos">Videos</a>
       <a href="#join">Shop</a>
       <a href="#cards">Cards</a>
@@ -459,8 +463,7 @@
   </div>
   <div class="mobile-menu" id="mobileMenu">
     <a href="#books">Books</a>
-    <a href="#roster">Meet the AZoomals</a>
-    <a href="#gallery">Sketch to 3D</a>
+    <a href="#gallery">Meet the AZoomals</a>
     <a href="#videos">Hear them talk</a>
     <a href="#teams">Teams</a>
     <a href="#join">Shop</a>
@@ -531,18 +534,16 @@
   <div class="split" id="splitSection" style="margin-top:10px"></div>
 </section>
 
-<section id="roster">
-  <p class="sec-eyebrow mono">A to Z</p>
-  <h2 class="sec-title display">Meet the AZoomals</h2>
-  <div class="chips" id="chips"></div>
+<section id="roster" hidden>
   <div class="roster-grid collapsed" id="rosterGrid"></div>
   <div class="more-row"><button class="cta cta-alt" id="rosterMore">Show all 26</button></div>
 </section>
 
 <section id="gallery">
-  <p class="sec-eyebrow mono">How they're made</p>
-  <h2 class="sec-title display">From sketch to 3D</h2>
-  <p class="notify-sub">Every AZoomal starts as a pencil sketch, gets painted by hand, then comes to life in 3D. Tap the tabs to see each step. Swipe for more.</p>
+  <p class="sec-eyebrow mono">A to Z · from sketch to 3D</p>
+  <h2 class="sec-title display">Meet the AZoomals</h2>
+  <p class="notify-sub">Swipe through all 26. Every AZoomal starts as a pencil sketch, gets painted by hand, then comes to life in 3D: tap the tabs to see each step. Tap a picture to meet them properly.</p>
+  <div class="chips" id="chips"></div>
   <div class="gal-row" id="galRow"></div>
 </section>
 
@@ -995,6 +996,8 @@ function setFilter(f) {
   document.querySelectorAll(".beast-card").forEach(card => {
     card.classList.toggle("hidden", f !== "All" && card.dataset.team !== f);
   });
+  document.querySelectorAll("#galRow .gal").forEach(card => { card.style.display = f !== "All" && card.dataset.team !== f ? "none" : ""; });
+  const gr = document.getElementById("galRow"); if (gr) gr.scrollLeft = 0;
   const rm = document.getElementById("rosterMore");
   if (f !== "All") { rosterGrid.classList.remove("collapsed"); if (rm) rm.parentNode.style.display = "none"; }
   else if (rm) { rm.parentNode.style.display = ""; rosterGrid.classList.toggle("collapsed", rm.textContent !== "Show fewer"); }
@@ -1236,18 +1239,23 @@ mobileMenu.querySelectorAll("a").forEach(link => {
 (function(){
   const row = document.getElementById("galRow"); if (!row) return;
   const SK = "ABCDEFGHIJKLMOPQRSTUVWX";
-  const list = BEASTS.filter(b => b.l !== "N" && (SK.includes(b.l) || ART[b.l] || MODEL3D.includes(b.l)));
+  const list = BEASTS.filter(b => b.l !== "N");
   row.innerHTML = list.map(b => { const t = TEAMS[b.team] || TEAMS.Vowels;
-    const has = {s: SK.includes(b.l), p: !!ART[b.l], m: MODEL3D.includes(b.l)}; const first = has.s ? "s" : has.p ? "p" : "m";
-    return `<article class="gal" style="--tc:${t.color};--tt:${t.tint}" data-l="${b.l}"><div class="gal-head"><span class="gl">${b.l}</span><div><b>${b.name}</b><small>${t.name}</small></div></div>
+    const has = {s: SK.includes(b.l), p: !!ART[b.l], m: MODEL3D.includes(b.l)}; const first = has.s ? "s" : has.p ? "p" : has.m ? "m" : "x";
+    return `<article class="gal" style="--tc:${t.color};--tt:${t.tint}" data-l="${b.l}"><div class="gal-head" data-meet><span class="gl">${b.l}</span><div><b>${b.name}</b><small>${t.name}</small></div><span class="gal-meet">Meet ›</span></div>
       <div class="gal-view" data-cur="${first}"></div>
       <div class="gal-tabs"><button data-s="s" ${has.s ? "" : "disabled"}>✏️ Sketch</button><button data-s="p" ${has.p ? "" : "disabled"}>🎨 Painted</button><button data-s="m" ${has.m ? "" : "disabled"}>✨ 3D</button></div></article>`; }).join("");
   const show = (card, st) => { const L = card.dataset.l, v = card.querySelector(".gal-view"), b = byLetter[L];
     card.querySelectorAll("[data-s]").forEach(x => x.classList.toggle("on", x.dataset.s === st));
-    if (st === "s") v.innerHTML = `<img loading="lazy" src="/gallery/sketch_${L}.webp" alt="${b.name}, pencil sketch by Louise Pyke">`;
+    if (st === "x") v.innerHTML = `<div class="gal-soon"><span style="color:${(TEAMS[b.team] || TEAMS.Vowels).color}">${L}</span><p>Louise is painting ${b.name} now&hellip;</p></div>`;
+    else if (st === "s") v.innerHTML = `<img loading="lazy" src="/gallery/sketch_${L}.webp" alt="${b.name}, pencil sketch by Louise Pyke">`;
     else if (st === "p") v.innerHTML = `<img loading="lazy" src="${ART[L]}" alt="${b.name}, painted by Louise Pyke">`;
     else { v.innerHTML = `<p class="m3d-load">Loading ${b.name}…</p>`; loadModelViewer().then(() => { v.innerHTML = `<model-viewer src="/models/${L}.glb" alt="${b.name} in 3D" camera-controls touch-action="pan-y" auto-rotate ar ar-modes="webxr scene-viewer quick-look" shadow-intensity="1" ${M3D_RIGGED.includes(L) ? 'autoplay animation-name="Idle"' : ""}></model-viewer>`; }).catch(() => { v.innerHTML = `<p class="m3d-load">Couldn't load 3D right now.</p>`; }); } };
-  row.querySelectorAll(".gal").forEach(card => { show(card, card.querySelector(".gal-view").dataset.cur); card.querySelectorAll("[data-s]").forEach(btn => btn.addEventListener("click", () => show(card, btn.dataset.s))); });
+  row.querySelectorAll(".gal").forEach(card => { show(card, card.querySelector(".gal-view").dataset.cur); card.querySelectorAll("[data-s]").forEach(btn => btn.addEventListener("click", () => show(card, btn.dataset.s)));
+    card.dataset.team = (byLetter[card.dataset.l] || {}).team || "";
+    const meet = () => openBeastPage(card.dataset.l);
+    card.querySelector("[data-meet]").addEventListener("click", meet);
+    card.querySelector(".gal-view").addEventListener("click", e => { if (!e.target.closest("model-viewer")) meet(); }); });
 })();
 /* sales helpers: hero art, shop interest picks, launch-list form, card toggle, sticky button */
 (function(){
