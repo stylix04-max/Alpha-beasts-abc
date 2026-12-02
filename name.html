@@ -1,0 +1,129 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AZoomals Name Print</title>
+<meta name="description" content="Your child's name spelled out in AZoomals, one character per letter. A printable A4 keepsake.">
+<link rel="icon" href="/web-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FFF8EC;--ink:#3b2a1a;--soft:#8a7f6a;--card:#fff;--accent:#2db59b;--red:#e2553f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1813;--ink:#f6ecdc;--soft:#b9ad97;--card:#2a231c}}
+:root[data-theme="dark"]{--bg:#1d1813;--ink:#f6ecdc;--soft:#b9ad97;--card:#2a231c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Fredoka',system-ui,sans-serif;line-height:1.45}
+.wrap{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+a{color:var(--accent)}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.logo{font-weight:700;font-size:26px;text-decoration:none;color:var(--ink)}.logo b{color:var(--red)}
+h1{font-size:clamp(28px,7vw,44px);margin:6px 0 6px;line-height:1.1}
+.sub{color:var(--soft);margin:0 0 20px;font-size:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+input{flex:1 1 220px;font:inherit;font-size:22px;padding:14px 18px;border-radius:999px;border:3px solid var(--ink);background:var(--card);color:var(--ink);text-transform:uppercase;letter-spacing:2px;min-width:0}
+button{font:inherit;font-weight:700;font-size:20px;padding:14px 26px;border-radius:999px;border:0;background:var(--accent);color:#fff;cursor:pointer}
+button[disabled]{opacity:.5;cursor:default}
+.hint{color:var(--soft);font-size:14px;margin:8px 4px 0}
+.prev{margin:22px 0;background:var(--card);border-radius:18px;padding:10px;box-shadow:0 6px 24px rgba(0,0,0,.12)}
+canvas{width:100%;height:auto;display:block;border-radius:10px}
+.buy{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card);border-radius:18px;padding:16px 18px}
+.price{font-size:30px;font-weight:700}.price small{font-size:15px;color:var(--soft);font-weight:500;display:block}
+.msg{margin-top:12px;font-size:17px}
+.ok{background:#e4f7f1;color:#155e4f;padding:14px 16px;border-radius:14px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ok{background:#163a32;color:#bff0e2}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="logo" href="/">A<b>Z</b>oomals</a><a href="/#join">Become an AZooPal</a></div>
+  <h1>Your name in AZoomals</h1>
+  <p class="sub">Every letter is an AZoomal. Type a name to see who spells it, then download a printable A4 keepsake.</p>
+  <div class="row"><input id="nm" maxlength="10" placeholder="Type a name" autocomplete="off" aria-label="Child's name" value="ETHAN"></div>
+  <p class="hint">Letters A to Z only, up to 10.</p>
+  <div class="prev"><canvas id="cv" width="1240" height="1754" aria-label="Name print preview"></canvas></div>
+  <div class="buy" id="buyBox">
+    <div class="price">£4.99<small>Instant PDF download · print at home or in a shop</small></div>
+    <button id="buy">Buy &amp; download</button>
+  </div>
+  <div class="msg" id="msg"></div>
+</div>
+<script>
+const NAMES={A:"Apex Alligator",B:"Bonnie Brash Badger",C:"Clyde Cowboy Cheetah",D:"Dusky Dragon",E:"Easy E Elephant",F:"Frisk Fox",G:"Gotti Giraffe",H:"Hendrix Hill Horse",I:"Indy Iguana",J:"Juice Jackal",K:"Kingston Kangaroo",L:"Lucky Lobster",M:"Magic Monkey",N:"New Rainbow Land",O:"Otto Octopus",P:"Percy Penguin",Q:"Queen Quilla",R:"Referee Rhino",S:"Security Shark",T:"Twinkle Toes Tiger",U:"Umbrellabird",V:"Vance Viper",W:"Wilber Wolf",X:"Xander",Y:"Yareli",Z:"Zachary Zebra"};
+const RB=['#E53935','#FB8C00','#FDD835','#43A047','#1E88E5','#8E24AA'];
+const IMG={};
+function img(L){if(L==='N')return Promise.resolve(null);if(!IMG[L])IMG[L]=new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src='/name-art/'+L+'.webp';});return IMG[L];}
+const clean=v=>v.toUpperCase().replace(/[^A-Z]/g,'').slice(0,10);
+async function draw(cv,name,watermark){
+  const W=cv.width,H=cv.height,s=W/2480,c=cv.getContext('2d');
+  await document.fonts.load('700 40px Fredoka').catch(()=>{});
+  const imgs=await Promise.all([...name].map(img));
+  c.fillStyle='#FFF8EC';c.fillRect(0,0,W,H);c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
+  const F=n=>`700 ${n*s}px Fredoka, sans-serif`;
+  c.fillStyle='#3b2a1a';c.font=F(66);c.fillText('Meet the AZoomals in',W/2,95*s);
+  // big rainbow name
+  let fs=170;c.font=F(fs);const gap=24*s;
+  const widths=()=>[...name].map(ch=>c.measureText(ch).width);
+  while(widths().reduce((a,b)=>a+b,0)+gap*(name.length-1)>W-240*s&&fs>60){fs-=6;c.font=F(fs);}
+  const ws=widths();let x=(W-(ws.reduce((a,b)=>a+b,0)+gap*(name.length-1)))/2;
+  [...name].forEach((ch,j)=>{c.lineWidth=12*s;c.strokeStyle='#3b2a1a';c.textAlign='left';c.strokeText(ch,x,250*s);c.fillStyle=RB[j%6];c.fillText(ch,x,250*s);x+=ws[j]+gap;});
+  c.textAlign='center';
+  const n=name.length;if(!n){return;}
+  const cols=[1,1,2,2,2,3,3,4,4,3,4][n],rows=Math.ceil(n/cols);
+  const top=400*s,bot=3220*s,cw=(W-200*s)/cols,ch=(bot-top)/rows;
+  [...name].forEach((L,k)=>{
+    const r=Math.floor(k/cols),ci=k%cols,rowlen=Math.min(cols,n-r*cols),off=(W-200*s-rowlen*cw)/2;
+    const x0=100*s+off+ci*cw,y0=top+r*ch,col=RB[k%6];
+    c.fillStyle='#fff';c.strokeStyle=col;c.lineWidth=14*s;c.beginPath();c.roundRect(x0+20*s,y0+20*s,cw-40*s,ch-40*s,50*s);c.fill();c.stroke();
+    const lf=Math.min(140,ch/s*0.16);c.font=F(lf);c.lineWidth=10*s;c.strokeStyle='#3b2a1a';c.strokeText(L,x0+cw/2,y0+(40+lf/2)*s+20*s);c.fillStyle=col;c.fillText(L,x0+cw/2,y0+(40+lf/2)*s+20*s);
+    const at=y0+(80+lf)*s,ab=y0+ch-150*s,mh=ab-at,mw=cw-100*s,cx=x0+cw/2,cy=(at+ab)/2;
+    const im=imgs[k];
+    if(im){const sc=Math.min(mh/im.height,mw/im.width);c.drawImage(im,cx-im.width*sc/2,cy-im.height*sc/2,im.width*sc,im.height*sc);}
+    else{const R=Math.min(mw,mh)*0.48;RB.forEach((cc,j)=>{c.beginPath();c.strokeStyle=cc;c.lineWidth=R*0.1;c.arc(cx,cy+R*0.35,R-j*R*0.1,Math.PI,2*Math.PI);c.stroke();});}
+    let lf2=Math.min(64,ch/s*0.075);c.font=F(lf2);while(c.measureText(NAMES[L]).width>cw-80*s&&lf2>20){lf2-=2;c.font=F(lf2);}
+    c.fillStyle='#3b2a1a';c.fillText(NAMES[L],cx,y0+ch-95*s);
+  });
+  c.font=F(58);c.fillStyle='#3b2a1a';c.fillText('AZoomals · Every letter an adventure · azoomals.co.uk',W/2,3360*s);
+  if(watermark){c.save();c.translate(W/2,H/2);c.rotate(-Math.PI/5);c.font=F(300);c.fillStyle='rgba(59,42,26,.13)';c.fillText('PREVIEW',0,-500*s);c.fillText('PREVIEW',0,500*s);c.restore();}
+}
+// one-page PDF holding a JPEG, no library needed
+function pdfFromCanvas(cv){
+  const jpg=atob(cv.toDataURL('image/jpeg',0.9).split(',')[1]);const W=595.28,H=841.89;
+  const parts=[],offs=[];let len=0;const add=s=>{parts.push(s);len+=s.length;};
+  add('%PDF-1.4\n');
+  const obj=(n,body)=>{offs[n]=len;add(n+' 0 obj\n'+body+'\nendobj\n');};
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
+  obj(3,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
+  obj(4,`<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n${jpg}\nendstream`);
+  const cs=`q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;obj(5,`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
+  const xref=len;let x='xref\n0 6\n0000000000 65535 f \n';for(let i=1;i<=5;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  add(x+`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  const all=parts.join(''),u=new Uint8Array(all.length);for(let i=0;i<all.length;i++)u[i]=all.charCodeAt(i)&255;
+  return new Blob([u],{type:'application/pdf'});
+}
+const nm=document.getElementById('nm'),cv=document.getElementById('cv'),msg=document.getElementById('msg'),buy=document.getElementById('buy');
+let t;const refresh=()=>{const v=clean(nm.value);buy.disabled=!v;draw(cv,v||'',true);};
+nm.addEventListener('input',()=>{const v=clean(nm.value);if(nm.value!==v)nm.value=v;clearTimeout(t);t=setTimeout(refresh,150);});
+buy.onclick=async()=>{
+  const name=clean(nm.value);if(!name)return;buy.disabled=true;msg.textContent='Opening secure checkout…';
+  try{const r=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});const j=await r.json().catch(()=>({}));
+    if(j.url){location.href=j.url;return;}
+    msg.innerHTML='The shop isn’t open just yet. <a href="/#join">Become an AZooPal</a> to hear the moment it is.';
+  }catch(e){msg.textContent='Something went wrong. Please try again.';}
+  buy.disabled=false;
+};
+async function paid(sid){
+  document.getElementById('buyBox').hidden=true;msg.textContent='Checking your payment…';
+  try{const r=await fetch('/api/paid?session_id='+encodeURIComponent(sid));const j=await r.json();
+    if(!j.paid)throw 0;
+    nm.value=j.name;nm.disabled=true;const big=document.createElement('canvas');big.width=2480;big.height=3508;
+    await draw(big,j.name,false);await draw(cv,j.name,false);
+    const url=URL.createObjectURL(pdfFromCanvas(big));
+    msg.innerHTML=`<div class="ok"><b>Thank you, AZooPal!</b> Your print is ready.<br><br><a download="AZoomals-${j.name}.pdf" href="${url}"><button>Download ${j.name}.pdf</button></a><br><br>Keep this page's link to download it again.</div>`;
+  }catch(e){msg.textContent='We couldn’t confirm that payment. If you were charged, reply to your receipt email and we’ll sort it.';}
+}
+const sid=new URLSearchParams(location.search).get('session_id');
+if(sid)paid(sid);else refresh();
+</script>
+</body>
+</html>
