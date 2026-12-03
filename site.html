@@ -355,6 +355,12 @@
   .cta { display: inline-flex; align-items: center; justify-content: center; padding: 14px 22px; border-radius: 999px; font-weight: 800; font-size: 1rem; border: 0; cursor: pointer; font-family: inherit; transition: transform .15s ease; }
   .cta:hover { transform: translateY(-2px); }
   .cta-main { background: var(--hrd); color: #fff; box-shadow: 0 4px 0 #8E2A20; }
+  .name-promo { display:flex; gap:20px; align-items:center; max-width:1000px; margin:28px auto 0; padding:20px; background:#fff; border:3px solid var(--hrd); border-radius:24px; box-shadow:0 6px 0 var(--line); text-decoration:none; color:var(--ink); }
+  .name-promo img { width:150px; height:auto; border-radius:10px; box-shadow:0 3px 10px rgba(0,0,0,.15); flex:none; }
+  .name-promo h2 { margin:4px 0 6px; font-size:1.6rem; }
+  .name-promo p { margin:0 0 12px; color:var(--muted); }
+  .name-promo .tag { display:inline-block; background:var(--hrd); color:#fff; font-weight:800; font-size:.75rem; padding:4px 10px; border-radius:999px; letter-spacing:.05em; }
+  @media (max-width:600px){ .name-promo { flex-direction:column; text-align:center; margin:22px 16px 0; } .name-promo img { width:60%; } }
   .cta-alt { background: #fff; color: var(--ink); border: 2px solid var(--ink); }
   .cta-inline { margin-top: 18px; }
   .hero-note { font-size: .72rem; color: var(--faint); margin: 12px 0 0; }
@@ -496,6 +502,7 @@
       <div class="hero-ctas">
         <a class="cta cta-main" href="#join">Become an AZooPal</a>
         <a class="cta cta-alt" href="https://abc.azoomals.co.uk" target="_blank" rel="noopener">Play the free app →</a>
+        <a class="cta cta-alt" href="/name">Name print £4.99</a>
       </div>
       <p class="hero-note mono">Be first to hear when the books, cards and shop go live.</p>
       <button type="button" class="queen-btn" id="queenBtn">👑 Hear Queen Quilla's welcome</button>
@@ -507,6 +514,10 @@
   <div class="hero-caption mono" id="heroCaption"></div>
 </header>
 
+<a class="name-promo" href="/name">
+  <img src="/media/name-sample.jpg" alt="Example name print spelling a child's name with AZoomals" loading="lazy">
+  <div><span class="tag">NEW · £4.99</span><h2 class="display">Your child's name in AZoomals</h2><p>Every letter of their name becomes an AZoomal. A printable A4 keepsake, ready to download in seconds. Lovely for bedrooms and gifts.</p><span class="cta cta-main">Make their name print →</span></div>
+</a>
 <section id="why" class="why">
   <p class="sec-eyebrow mono">For little learners</p>
   <h2 class="sec-title display">Why families love AZoomals</h2>
