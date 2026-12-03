@@ -865,7 +865,8 @@ function robotSpeak(text, onend, opts){
     speechSynthesis.speak(u);
   }catch(e){ if(onend) later(onend, 2500); }
 }
-function clipURL(text, beast){ const rev = 2 + ((typeof S !== "undefined" && S && S.vrev) || 0); return "/api/tts?t=" + encodeURIComponent(text.trim().replace(/\s+/g, " ")) + (beast ? "&v=" + beast : "") + "&r=" + rev; }
+function clipURL(text, beast){ const rev = 2 + ((typeof S !== "undefined" && S && S.vrev) || 0); return "/api/tts?t=" + encodeURIComponent(text.trim().replace(/\s+/g, " ")) + (beast ? "&v=" + beast + (VOICE_NEW[beast] ? "&vv=" + VOICE_NEW[beast] : "") : "") + "&r=" + rev; }
+const VOICE_NEW = {Y: "yareli2", Z: "zachary2"}; // bump when a character's ElevenLabs voice changes, so old recordings aren't replayed
 const NV_PRE = new Set(), NV_BLOBS = new Map();
 const clipSrc = text => NV_BLOBS.get(text) || clipURL(text);
 const NV_TS = new Map(), NV_TS_WAIT = new Map();
