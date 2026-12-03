@@ -905,8 +905,9 @@ let voiceAudio = null;
 const LIVE_LINES = {W: "You didn't see me.", X: "I see right through you.", Y: "Bow down to your future Queen!", Z: "Same page, Horde!"};
 function playVoice(k, done){
   const src = VOICES[k] || (LIVE_LINES[k] ? "/api/tts?t=" + encodeURIComponent(LIVE_LINES[k]) + "&v=" + k + "&r=2" : "");
+  if (voiceAudio) { try { voiceAudio.pause(); } catch(e){} }
   if (!src) return;
-  try { if (voiceAudio) voiceAudio.pause(); voiceAudio = new Audio(src); if (done) voiceAudio.onended = done; voiceAudio.play().catch(() => {}); } catch(e){}
+  try { voiceAudio = new Audio(src); if (done) voiceAudio.onended = done; voiceAudio.play().catch(() => {}); } catch(e){}
 }
 (() => { const qb = document.getElementById("queenBtn"); if (!qb) return;
   qb.addEventListener("click", () => { qb.classList.add("playing"); qb.textContent = "👑 Queen Quilla is speaking…"; playVoice("welcome", () => { qb.classList.remove("playing"); qb.textContent = "👑 Hear Queen Quilla's welcome"; }); });
@@ -1210,13 +1211,14 @@ function syncFromHash() {
 window.addEventListener("hashchange", syncFromHash);
 syncFromHash();
 
-backBtn.addEventListener("click", closeBeastPage);
+backBtn.addEventListener("click", () => { if (voiceAudio) { try { voiceAudio.pause(); } catch(e){} } closeBeastPage(); });
 beastHero.addEventListener("click", e => { if (e.target.closest("#m3dBtn")) show3D(byLetter[ALPHABET[currentLetterIndex]]); });
 prevBtn.addEventListener("click", () => {
   if (currentLetterIndex > 0) {
     currentLetterIndex -= 1;
     renderBeastPage(ALPHABET[currentLetterIndex]);
     beastPage.scrollTop = 0;
+    playVoice(ALPHABET[currentLetterIndex]);
     suppressHashChange = true;
     location.hash = "beast=" + ALPHABET[currentLetterIndex];
     setTimeout(() => { suppressHashChange = false; }, 0);
@@ -1227,6 +1229,7 @@ nextBtn.addEventListener("click", () => {
     currentLetterIndex += 1;
     renderBeastPage(ALPHABET[currentLetterIndex]);
     beastPage.scrollTop = 0;
+    playVoice(ALPHABET[currentLetterIndex]);
     suppressHashChange = true;
     location.hash = "beast=" + ALPHABET[currentLetterIndex];
     setTimeout(() => { suppressHashChange = false; }, 0);
