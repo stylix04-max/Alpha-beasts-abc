@@ -889,6 +889,7 @@ function nvPrefetch(texts){ if (!nvOn()) return; const q = texts.filter(t => t &
    so "Bee is for Bonnie!" is shared by every game instead of being made again inside every new sentence. */
 function splitSentences(t){ const parts = (t.match(/[^.!?…]+[.!?…]+["”’)]*|[^.!?…]+$/g) || [t]).map(x => x.trim()).filter(Boolean); const out = [];
   parts.forEach(pt => { if (out.length && out[out.length - 1].length < 14) out[out.length - 1] += " " + pt; else out.push(pt); }); return out; }
+const CATCH_MP3 = "ABCDEFGHIJKLMOPQRSTUVWXYZ"; // the recorded catchphrases (same as the website), with laughs and sound effects
 function speak(text, onend, opts={}){
   SPOKEN++; stopAudio(); try{ speechSynthesis.cancel(); }catch(e){}
   if (S.mute){ if (onend) later(onend, 700); return; }
@@ -896,7 +897,7 @@ function speak(text, onend, opts={}){
   const ep = EPOCH, parts = opts.beast ? [text] : splitSentences(text); let i = 0;
   const next = () => { if (ep !== EPOCH) return; if (i >= parts.length){ if (onend) onend(); return; }
     const t = parts[i++]; if (parts[i]) nvPrefetch([parts[i]]);
-    nvPlay(opts.beast ? clipURL(t, opts.beast) : clipSrc(t), opts, next, () => { if (ep === EPOCH) robotSpeak(parts.slice(i - 1).join(" "), onend, opts); }); };
+    nvPlay(opts.beast ? (CATCH_MP3.includes(opts.beast) && t === BEAST_LINES[opts.beast] ? "/audio/catch/" + opts.beast + ".mp3" : clipURL(t, opts.beast)) : clipSrc(t), opts, next, () => { if (ep === EPOCH) robotSpeak(parts.slice(i - 1).join(" "), onend, opts); }); };
   next();
 }
 if ("speechSynthesis" in window){ pickVoice(); speechSynthesis.onvoiceschanged = pickVoice; }
@@ -4386,10 +4387,10 @@ function vanceModel(T3){
 }
 
 /* Meshy (AI image-to-3D) models: rigged, textured GLBs with Idle / Wave / Dance / Cheer / Walking clips, loaded on demand */
-const MESHY = Object.fromEntries("ACDEFGHIJKLMOPQRSTUVWXY".split("").map(l => [l, `/models/${l}.glb`]));
+const MESHY = Object.fromEntries("ACDEFGHIJKLMOPQRSTUVWXYZ".split("").map(l => [l, `/models/${l}.glb`]));
 const MESHY_CLIPS = {idle: "Idle", wave: "Wave_One_Hand", dance: "Joyful_Dance_with_Hand_Sway", special: "Victory_Cheer", walk: "Walking", run: "Running", win: "Win", lose: "Lose", power: "Power", party: "Party"};
 let GLTF_READY = null;
-const MESHY_RIG = "ACDFGHIJKMOPRSTWXY";
+const MESHY_RIG = "ACDFGHIJKMOPRSTWXYZ";
 let LAST_ME = null, LAST_MDL = null; const LASTME = b => (LAST_ME = b, LAST_MDL = null, b);
 // Meshy-made 3D props (chicken, apple, kart...). Returns a group at once; the model drops in when loaded.
 const PROP_BUF = {}, PROP_OF = {"🍎": "apple", "💎": "diamond", "🐟": "fish", "🥤": "popcan", "🍮": "jelly", "🌷": "tulip"};
@@ -9333,7 +9334,7 @@ function outfitMesh(T3, id, s){
 let OUTFIT_FOR = null;   // the letter the child is playing as
 
 /* ================= BEAST CARDS ================= */
-const CARD_OF = "ABCDEFGHIJKLMOPQRSTUVWXYZ", CARD_CL = "ACDEFGHIJKLMOPQRSTUVWX";
+const CARD_OF = "ABCDEFGHIJKLMOPQRSTUVWXYZ", CARD_CL = "ACDEFGHIJKLMOPQRSTUVWXYZ";
 function cards(tab){
   tab = tab || S.cardTab || "won"; S.cardTab = tab;
   const n = Object.keys(S.cards).length, real = S.realCards || {}, nReal = Object.keys(real).length;

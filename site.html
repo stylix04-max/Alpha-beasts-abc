@@ -588,6 +588,8 @@
     <figure class="vid"><video controls playsinline preload="none" poster="/clips/V.jpg" src="/clips/V.mp4" aria-label="Vance Viper says their catchphrase"></video><figcaption>Vance Viper</figcaption></figure>
     <figure class="vid"><video controls playsinline preload="none" poster="/clips/W.jpg" src="/clips/W.mp4" aria-label="Wilber Wolf says their catchphrase"></video><figcaption>Wilber Wolf</figcaption></figure>
     <figure class="vid"><video controls playsinline preload="none" poster="/clips/X.jpg" src="/clips/X.mp4" aria-label="Xander says their catchphrase"></video><figcaption>Xander</figcaption></figure>
+    <figure class="vid"><video controls playsinline preload="none" poster="/clips/Y.jpg" src="/clips/Y.mp4" aria-label="Yareli says their catchphrase"></video><figcaption>Yareli</figcaption></figure>
+    <figure class="vid"><video controls playsinline preload="none" poster="/clips/Z.jpg" src="/clips/Z.mp4" aria-label="Zachary Zebra says their catchphrase"></video><figcaption>Zachary Zebra</figcaption></figure>
   </div>
 </section>
 
@@ -885,7 +887,7 @@ document.querySelectorAll(".vid video").forEach(v => v.addEventListener("play", 
 
 /* ---- Trading cards: Clash Cards (3D battle stats) and Origimals (original paintings) ---- */
 const cardGrid = document.getElementById("cardGrid");
-const CARD_SETS = {clash: "ACDEFGHIJKLMOPQRSTUVWX".split(""), orig: "ABCDEFGHIJKLMOPQRSTUVWXYZ".split("")};
+const CARD_SETS = {clash: "ACDEFGHIJKLMOPQRSTUVWXYZ".split(""), orig: "ABCDEFGHIJKLMOPQRSTUVWXYZ".split("")};
 let cardSet = "clash";
 function drawCards(){
   cardGrid.innerHTML = "";
@@ -1091,7 +1093,7 @@ const backBtn = document.getElementById("backBtn");
 const prevBtn = document.getElementById("prevBtn");
 const nextBtn = document.getElementById("nextBtn");
 
-const MODEL3D = "ACDEFGHIJKLMOPQRSTUVWXY";
+const MODEL3D = "ACDEFGHIJKLMOPQRSTUVWXYZ";
 const M3D_RIGGED = "ACDFGHIJKMOPRSTWX";
 let mvLoad = null;
 function loadModelViewer(){ return mvLoad || (mvLoad = new Promise((res, rej) => { const sc = document.createElement("script"); sc.type = "module"; sc.src = "https://cdn.jsdelivr.net/npm/@google/model-viewer@3.5.0/dist/model-viewer.min.js"; sc.onload = res; sc.onerror = rej; document.head.appendChild(sc); })); }
