@@ -51,6 +51,6 @@ $('items').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
 ['child','cls','school'].forEach(i=>$(i).addEventListener('input',upd));
 $('pay').onclick=async()=>{$('pay').disabled=true;$('msg').textContent='Opening secure checkout…';
  try{const r=await fetch('/api/school-checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({child:$('child').value,cls:$('cls').value,school:$('school').value,pal:$('pal').checked,q})});const j=await r.json().catch(()=>({}));
- if(j.url){location.href=j.url;return;}$('msg').textContent='Online ordering isn’t open yet. Please use the paper form from school.';}catch(e){$('msg').textContent='Something went wrong. Please try again.';}upd();};
+ if(j.url){location.href=j.url;return;}$('msg').textContent='Online ordering isn’t open yet. Please use the paper form from school.'+(j.error&&j.error!=='shop not open'?' ('+j.error+')':'');}catch(e){$('msg').textContent='Something went wrong. Please try again.';}upd();};
 if(new URLSearchParams(location.search).get('paid')){ $('form').hidden=true; $('msg').innerHTML='<div class="ok"><b>Thank you, AZooPal!</b><br>Your order is in. It will be signed and handed to your child on the day of the visit. A receipt is on its way to your email.</div>'; }
 </script></body></html>

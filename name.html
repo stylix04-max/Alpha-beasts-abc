@@ -108,7 +108,7 @@ buy.onclick=async()=>{
   const name=clean(nm.value);if(!name)return;buy.disabled=true;msg.textContent='Opening secure checkout…';
   try{const r=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});const j=await r.json().catch(()=>({}));
     if(j.url){location.href=j.url;return;}
-    msg.innerHTML='The shop isn’t open just yet. <a href="/#join">Become an AZooPal</a> to hear the moment it is.';
+    msg.innerHTML='The shop isn’t open just yet. <a href="/#join">Become an AZooPal</a> to hear the moment it is.'+(j.error&&j.error!=='shop not open'?' ('+String(j.error).replace(/[<>]/g,'')+')':'');
   }catch(e){msg.textContent='Something went wrong. Please try again.';}
   buy.disabled=false;
 };
