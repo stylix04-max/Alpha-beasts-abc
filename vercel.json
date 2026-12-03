@@ -24,6 +24,10 @@
       "dest": "/site.html"
     },
     {
+      "src": "/school/?",
+      "dest": "/school.html"
+    },
+    {
       "src": "/name/?",
       "dest": "/name.html"
     },
