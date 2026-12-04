@@ -27,7 +27,7 @@ button[disabled]{opacity:.5;cursor:default}
 .hint{color:var(--soft);font-size:14px;margin:8px 4px 0}
 .prev{margin:22px 0;background:var(--card);border-radius:18px;padding:10px;box-shadow:0 6px 24px rgba(0,0,0,.12)}
 canvas{width:100%;height:auto;display:block;border-radius:10px}
-.buy{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card);border-radius:18px;padding:16px 18px}
+.buy{display:grid;gap:12px}.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card);border-radius:18px;padding:16px 18px}.opt .price small{max-width:380px}
 .price{font-size:30px;font-weight:700}.price small{font-size:15px;color:var(--soft);font-weight:500;display:block}
 .msg{margin-top:12px;font-size:17px}
 .ok{background:#e4f7f1;color:#155e4f;padding:14px 16px;border-radius:14px}
@@ -38,26 +38,30 @@ canvas{width:100%;height:auto;display:block;border-radius:10px}
 <div class="wrap">
   <div class="top"><a class="logo" href="/">A<b>Z</b>oomals</a><a href="/#join">Become an AZooPal</a></div>
   <h1>Your name in AZoomals</h1>
-  <p class="sub">Every letter is an AZoomal. Type a name to see who spells it, then download a printable A4 keepsake.</p>
+  <p class="sub">Every letter is an AZoomal. Type a name to see who spells it. You get the name print, a colouring-in version and fact cards for every AZoomal in the name.</p>
   <div class="row"><input id="nm" maxlength="10" placeholder="Type a name" autocomplete="off" aria-label="Child's name" value="ETHAN"></div>
   <p class="hint">Letters A to Z only, up to 10.</p>
   <div class="prev"><canvas id="cv" width="1240" height="1754" aria-label="Name print preview"></canvas></div>
   <div class="buy" id="buyBox">
-    <div class="price">£4.99<small>Instant PDF download · print at home or in a shop</small></div>
-    <button id="buy">Buy &amp; download</button>
+    <div class="opt"><div class="price">£4.99<small>Instant download: 3-page PDF (name print, colouring-in version and AZoomal fact cards). Emailed to you too.</small></div><button id="buy" data-kind="pdf">Download £4.99</button></div>
+    <div class="opt"><div class="price">£11.99<small>Printed on thick glossy A4 and posted in a hard-backed envelope (UK postage included), plus the download.</small></div><button id="buyPost" data-kind="post">Printed &amp; posted £11.99</button></div>
   </div>
   <div class="msg" id="msg"></div>
 </div>
 <script>
 const NAMES={A:"Apex Alligator",B:"Bonnie Brash Badger",C:"Clyde Cowboy Cheetah",D:"Dusky Dragon",E:"Easy E Elephant",F:"Frisk Fox",G:"Gotti Giraffe",H:"Hendrix Hill Horse",I:"Indy Iguana",J:"Juice Jackal",K:"Kingston Kangaroo",L:"Lucky Lobster",M:"Magic Monkey",N:"New Rainbow Land",O:"Otto Octopus",P:"Percy Penguin",Q:"Queen Quilla",R:"Referee Rhino",S:"Security Shark",T:"Twinkle Toes Tiger",U:"Umbrellabird",V:"Vance Viper",W:"Wilber Wolf",X:"Xander",Y:"Yareli",Z:"Zachary Zebra"};
 const RB=['#E53935','#FB8C00','#FDD835','#43A047','#1E88E5','#8E24AA'];
-const IMG={};
+const IMG={},COL={};
+const FACTS={"A": {"home": "Ace Avenue", "boost": "Apples", "power": "Anvil Jaw", "team": "vowels", "animal": "alligator"}, "B": {"home": "Boom Borough", "boost": "Barrels", "power": "Blackout Bash", "team": "mobster", "animal": "badger"}, "C": {"home": "Claw City", "boost": "Chase Cards", "power": "Cyclone Sprint", "team": "mobster", "animal": "cheetah"}, "D": {"home": "Dust District", "boost": "Diamonds", "power": "Devil Fire", "team": "horde", "animal": "dragon"}, "E": {"home": "Elm Estate", "boost": "Eggs", "power": "Earthquake Stomps", "team": "vowels", "animal": "elephant"}, "F": {"home": "Freedom Forest", "boost": "Fish", "power": "Fantastic Cunning", "team": "stealth", "animal": "fox"}, "G": {"home": "Gilded Gate", "boost": "Gold Grapes", "power": "Giant Vision", "team": "mobster", "animal": "giraffe"}, "H": {"home": "Hudson Harbour", "boost": "Ham", "power": "Horsepower Hold", "team": "mobster", "animal": "horse"}, "I": {"home": "Igloo Isles", "boost": "Ice Lollies", "power": "Icy Lash", "team": "vowels", "animal": "iguana"}, "J": {"home": "Jagged Junkyard", "boost": "Jelly", "power": "Jericho Howl", "team": "horde", "animal": "jackal"}, "K": {"home": "Knuckle Keep", "boost": "Kettlebells", "power": "Knockout Punch", "team": "horde", "animal": "kangaroo"}, "L": {"home": "Lush Lane", "boost": "Loot Bags", "power": "Limpet Lock", "team": "mobster", "animal": "lobster"}, "M": {"home": "Mystic Meadow", "boost": "Moon Bananas", "power": "Mayhem Mix", "team": "horde", "animal": ""}, "O": {"home": "Oracle Outpost", "boost": "Oranges", "power": "Octo-Overload", "team": "vowels", "animal": "octopus"}, "P": {"home": "Powder Peak", "boost": "Pop Cans", "power": "Phantom Rocket", "team": "stealth", "animal": "penguin"}, "Q": {"home": "New Rainbow Land", "boost": "Quills", "power": "Quell Command", "team": "authority", "animal": ""}, "R": {"home": "New Rainbow Land", "boost": "Ref Whistle", "power": "Red Card Ruling", "team": "authority", "animal": ""}, "S": {"home": "New Rainbow Land", "boost": "Seagulls", "power": "Strength in Numbers", "team": "authority", "animal": ""}, "T": {"home": "Tangled Thicket", "boost": "Tulips", "power": "Thunder Roar", "team": "stealth", "animal": "tiger"}, "U": {"home": "Under Town", "boost": "Umbrellas", "power": "Ultra Rebound", "team": "vowels", "animal": ""}, "V": {"home": "Vessel Vale", "boost": "Venom Vials", "power": "Vicious Vice", "team": "stealth", "animal": "viper"}, "W": {"home": "Whispering Woods", "boost": "Wool", "power": "Wily Wardrobe", "team": "stealth", "animal": "wolf"}, "X": {"home": "New Rainbow Land", "boost": "X Glasses", "power": "X-Ray Vision", "team": "outlaw", "animal": ""}, "Y": {"home": "New Rainbow Land", "boost": "Yawning Jars", "power": "Yowling Yellow Void", "team": "outlaw", "animal": ""}, "Z": {"home": "Zephyr Crossing", "boost": "Zoom Biscuits", "power": "Zenith Zone", "team": "horde", "animal": "zebra"}};
+const TEAMS={vowels:['Vowels','#B8860B'],mobster:['Mobster Crew','#1F3A6B'],horde:['The Horde','#C0392B'],stealth:['Stealth Squad','#2E7D45'],authority:['The Authority','#2B2B2B'],outlaw:['Outlaws','#5B2A86']};
+function colImg(L){if(L==='N')return Promise.resolve(null);if(!COL[L])COL[L]=new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src='/name-art/col_'+L+'.webp';});return COL[L];}
 function img(L){if(L==='N')return Promise.resolve(null);if(!IMG[L])IMG[L]=new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src='/name-art/'+L+'.webp';});return IMG[L];}
 const clean=v=>v.toUpperCase().replace(/[^A-Z]/g,'').slice(0,10);
-async function draw(cv,name,watermark){
+async function draw(cv,name,watermark,mode='print'){
+  if(mode==='facts')return drawFacts(cv,name);
   const W=cv.width,H=cv.height,s=W/2480,c=cv.getContext('2d');
   await document.fonts.load('700 40px Fredoka').catch(()=>{});
-  const imgs=await Promise.all([...name].map(img));
+  const imgs=await Promise.all([...name].map(mode==='colour'?colImg:img));const ink=mode==='colour';
   c.fillStyle='#FFF8EC';c.fillRect(0,0,W,H);c.textAlign='center';c.textBaseline='middle';c.lineJoin='round';
   const F=n=>`700 ${n*s}px Fredoka, sans-serif`;
   c.fillStyle='#3b2a1a';c.font=F(66);c.fillText('Meet the AZoomals in',W/2,95*s);
@@ -66,61 +70,83 @@ async function draw(cv,name,watermark){
   const widths=()=>[...name].map(ch=>c.measureText(ch).width);
   while(widths().reduce((a,b)=>a+b,0)+gap*(name.length-1)>W-240*s&&fs>60){fs-=6;c.font=F(fs);}
   const ws=widths();let x=(W-(ws.reduce((a,b)=>a+b,0)+gap*(name.length-1)))/2;
-  [...name].forEach((ch,j)=>{c.lineWidth=12*s;c.strokeStyle='#3b2a1a';c.textAlign='left';c.strokeText(ch,x,250*s);c.fillStyle=RB[j%6];c.fillText(ch,x,250*s);x+=ws[j]+gap;});
+  [...name].forEach((ch,j)=>{c.lineWidth=12*s;c.strokeStyle='#3b2a1a';c.textAlign='left';c.strokeText(ch,x,250*s);c.fillStyle=ink?'#fff':RB[j%6];c.fillText(ch,x,250*s);x+=ws[j]+gap;});
   c.textAlign='center';
   const n=name.length;if(!n){return;}
   const cols=[1,1,2,2,2,3,3,4,4,3,4][n],rows=Math.ceil(n/cols);
   const top=400*s,bot=3220*s,cw=(W-200*s)/cols,ch=(bot-top)/rows;
   [...name].forEach((L,k)=>{
     const r=Math.floor(k/cols),ci=k%cols,rowlen=Math.min(cols,n-r*cols),off=(W-200*s-rowlen*cw)/2;
-    const x0=100*s+off+ci*cw,y0=top+r*ch,col=RB[k%6];
+    const x0=100*s+off+ci*cw,y0=top+r*ch,col=ink?'#3b2a1a':RB[k%6];
     c.fillStyle='#fff';c.strokeStyle=col;c.lineWidth=14*s;c.beginPath();c.roundRect(x0+20*s,y0+20*s,cw-40*s,ch-40*s,50*s);c.fill();c.stroke();
-    const lf=Math.min(140,ch/s*0.16);c.font=F(lf);c.lineWidth=10*s;c.strokeStyle='#3b2a1a';c.strokeText(L,x0+cw/2,y0+(40+lf/2)*s+20*s);c.fillStyle=col;c.fillText(L,x0+cw/2,y0+(40+lf/2)*s+20*s);
+    const lf=Math.min(140,ch/s*0.16);c.font=F(lf);c.lineWidth=10*s;c.strokeStyle='#3b2a1a';c.strokeText(L,x0+cw/2,y0+(40+lf/2)*s+20*s);c.fillStyle=ink?'#fff':col;c.fillText(L,x0+cw/2,y0+(40+lf/2)*s+20*s);
     const at=y0+(80+lf)*s,ab=y0+ch-150*s,mh=ab-at,mw=cw-100*s,cx=x0+cw/2,cy=(at+ab)/2;
     const im=imgs[k];
     if(im){const sc=Math.min(mh/im.height,mw/im.width);c.drawImage(im,cx-im.width*sc/2,cy-im.height*sc/2,im.width*sc,im.height*sc);}
-    else{const R=Math.min(mw,mh)*0.48;RB.forEach((cc,j)=>{c.beginPath();c.strokeStyle=cc;c.lineWidth=R*0.1;c.arc(cx,cy+R*0.35,R-j*R*0.1,Math.PI,2*Math.PI);c.stroke();});}
+    else{const R=Math.min(mw,mh)*0.48;RB.forEach((cc,j)=>{c.beginPath();c.strokeStyle=ink?'#3b2a1a':cc;if(ink)c.lineWidth=3*s;c.lineWidth=R*0.1;c.arc(cx,cy+R*0.35,R-j*R*0.1,Math.PI,2*Math.PI);c.stroke();});}
     let lf2=Math.min(64,ch/s*0.075);c.font=F(lf2);while(c.measureText(NAMES[L]).width>cw-80*s&&lf2>20){lf2-=2;c.font=F(lf2);}
     c.fillStyle='#3b2a1a';c.fillText(NAMES[L],cx,y0+ch-95*s);
   });
   c.font=F(58);c.fillStyle='#3b2a1a';c.fillText('AZoomals · Every letter an adventure · azoomals.co.uk',W/2,3360*s);
   if(watermark){c.save();c.translate(W/2,H/2);c.rotate(-Math.PI/5);c.font=F(300);c.fillStyle='rgba(59,42,26,.13)';c.fillText('PREVIEW',0,-500*s);c.fillText('PREVIEW',0,500*s);c.restore();}
 }
+async function drawFacts(cv,name){
+  const W=cv.width,H=cv.height,s=W/2480,c=cv.getContext('2d');await document.fonts.load('700 40px Fredoka').catch(()=>{});
+  const F=n=>`700 ${n*s}px Fredoka, sans-serif`,R=n=>`500 ${n*s}px Fredoka, sans-serif`;
+  c.fillStyle='#FFF8EC';c.fillRect(0,0,W,H);c.textAlign='center';c.textBaseline='middle';
+  c.fillStyle='#3b2a1a';c.font=F(110);c.fillText('AZoomal Fact Cards',W/2,180*s);c.font=R(56);c.fillStyle='#8a7f6a';c.fillText('Meet the AZoomals who spell '+name,W/2,300*s);
+  const Ls=[...new Set(name)].filter(L=>L!=='N'),imgs=await Promise.all(Ls.map(img));
+  const n=Ls.length,cols=n<=4?2:3,rows=Math.max(1,Math.ceil(n/cols)),top=400*s,cw=(W-200*s)/cols,ch=Math.min(1000*s,(3300*s-top)/rows);
+  Ls.forEach((L,k)=>{const f=FACTS[L],t=TEAMS[f.team]||['',"#555"],r=Math.floor(k/cols),ci=k%cols,x0=100*s+ci*cw+18*s,y0=top+r*ch+18*s,w=cw-36*s,h=ch-36*s;
+    c.fillStyle='#fff';c.strokeStyle=t[1];c.lineWidth=12*s;c.beginPath();c.roundRect(x0,y0,w,h,40*s);c.fill();c.stroke();
+    c.fillStyle=t[1];c.beginPath();c.roundRect(x0,y0,w,130*s,[40*s,40*s,0,0]);c.fill();
+    c.fillStyle='#fff';c.font=F(Math.min(64,w/s/11));c.fillText(NAMES[L],x0+w/2,y0+66*s);
+    const im=imgs[k];const ih=h*0.5;if(im){const sc=Math.min(ih/im.height,(w-60*s)/im.width);c.drawImage(im,x0+w/2-im.width*sc/2,y0+150*s,im.width*sc,im.height*sc);}
+    let y=y0+190*s+ih;c.textAlign='left';const fz=Math.min(64,h/s*0.052),gap=(y0+h-y)/4;
+    [['Team',t[0]],['Home',f.home],['Boost',f.boost],['Power',f.power]].forEach(([k2,v])=>{c.fillStyle=t[1];c.font=F(fz);c.fillText(k2,x0+40*s,y);const lx=x0+40*s+c.measureText('Power ').width+10*s;let fs=fz;c.font=R(fs);while(c.measureText(v).width>x0+w-30*s-lx&&fs>24){fs-=2;c.font=R(fs);}c.fillStyle='#3b2a1a';c.fillText(v,lx,y);y+=gap;});
+    c.textAlign='center';});
+  c.font=F(52);c.fillStyle='#3b2a1a';c.fillText('AZoomals · Every letter an adventure · azoomals.co.uk',W/2,3400*s);
+}
 // one-page PDF holding a JPEG, no library needed
-function pdfFromCanvas(cv){
-  const jpg=atob(cv.toDataURL('image/jpeg',0.9).split(',')[1]);const W=595.28,H=841.89;
-  const parts=[],offs=[];let len=0;const add=s=>{parts.push(s);len+=s.length;};
-  add('%PDF-1.4\n');
-  const obj=(n,body)=>{offs[n]=len;add(n+' 0 obj\n'+body+'\nendobj\n');};
-  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,'<< /Type /Pages /Kids [3 0 R] /Count 1 >>');
-  obj(3,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>`);
-  obj(4,`<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n${jpg}\nendstream`);
-  const cs=`q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;obj(5,`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);
-  const xref=len;let x='xref\n0 6\n0000000000 65535 f \n';for(let i=1;i<=5;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
-  add(x+`trailer\n<< /Size 6 /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+function pdfFromCanvases(cvs){
+  const W=595.28,H=841.89,n=cvs.length,parts=[],offs=[];let len=0;const add=s=>{parts.push(s);len+=s.length;};
+  add('%PDF-1.4\n');const obj=(k,body)=>{offs[k]=len;add(k+' 0 obj\n'+body+'\nendobj\n');};
+  const kids=cvs.map((_,i)=>(3+i*3)+' 0 R').join(' ');
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,`<< /Type /Pages /Kids [${kids}] /Count ${n} >>`);
+  cvs.forEach((cv,i)=>{const p=3+i*3,im=p+1,ct=p+2;const jpg=atob(cv.toDataURL('image/jpeg',0.9).split(',')[1]);
+    obj(p,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${ct} 0 R >>`);
+    obj(im,`<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n${jpg}\nendstream`);
+    const cs=`q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;obj(ct,`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);});
+  const tot=2+n*3,xref=len;let x=`xref\n0 ${tot+1}\n0000000000 65535 f \n`;for(let i=1;i<=tot;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  add(x+`trailer\n<< /Size ${tot+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
   const all=parts.join(''),u=new Uint8Array(all.length);for(let i=0;i<all.length;i++)u[i]=all.charCodeAt(i)&255;
   return new Blob([u],{type:'application/pdf'});
 }
+function pdfFromCanvas(cv){return pdfFromCanvases([cv]);}
 const nm=document.getElementById('nm'),cv=document.getElementById('cv'),msg=document.getElementById('msg'),buy=document.getElementById('buy');
-let t;const refresh=()=>{const v=clean(nm.value);buy.disabled=!v;draw(cv,v||'',true);};
+let t;const refresh=()=>{const v=clean(nm.value);buy.disabled=!v;if(document.getElementById('buyPost'))document.getElementById('buyPost').disabled=!v;draw(cv,v||'',true);};
 nm.addEventListener('input',()=>{const v=clean(nm.value);if(nm.value!==v)nm.value=v;clearTimeout(t);t=setTimeout(refresh,150);});
-buy.onclick=async()=>{
-  const name=clean(nm.value);if(!name)return;buy.disabled=true;msg.textContent='Opening secure checkout…';
-  try{const r=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name})});const j=await r.json().catch(()=>({}));
+const buyPost=document.getElementById('buyPost');
+async function go(kind,btn){
+  const name=clean(nm.value);if(!name)return;btn.disabled=true;msg.textContent='Opening secure checkout…';
+  try{const r=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({name,kind})});const j=await r.json().catch(()=>({}));
     if(j.url){location.href=j.url;return;}
-    msg.innerHTML='The shop isn’t open just yet. <a href="/#join">Become an AZooPal</a> to hear the moment it is.'+(j.error&&j.error!=='shop not open'?' ('+String(j.error).replace(/[<>]/g,'')+')':'');
+    msg.innerHTML='The shop isn\u2019t open just yet. <a href="/#join">Become an AZooPal</a> to hear the moment it is.'+(j.error&&j.error!=='shop not open'?' ('+String(j.error).replace(/[<>]/g,'')+')':'');
   }catch(e){msg.textContent='Something went wrong. Please try again.';}
-  buy.disabled=false;
-};
+  btn.disabled=false;
+}
+buy.onclick=()=>go('pdf',buy); buyPost.onclick=()=>go('post',buyPost);
 async function paid(sid){
-  document.getElementById('buyBox').hidden=true;msg.textContent='Checking your payment…';
+  document.getElementById('buyBox').hidden=true;msg.textContent='Checking your payment\u2026';
   try{const r=await fetch('/api/paid?session_id='+encodeURIComponent(sid));const j=await r.json();
     if(!j.paid)throw 0;
-    nm.value=j.name;nm.disabled=true;const big=document.createElement('canvas');big.width=2480;big.height=3508;
-    await draw(big,j.name,false);await draw(cv,j.name,false);
-    const url=URL.createObjectURL(pdfFromCanvas(big));
-    msg.innerHTML=`<div class="ok"><b>Thank you, AZooPal!</b> Your print is ready.<br><br><a download="AZoomals-${j.name}.pdf" href="${url}"><button>Download ${j.name}.pdf</button></a><br><br>Keep this page's link to download it again.</div>`;
-  }catch(e){msg.textContent='We couldn’t confirm that payment. If you were charged, reply to your receipt email and we’ll sort it.';}
+    nm.value=j.name;nm.disabled=true;
+    const pages=[];for(const mode of ['print','colour','facts']){const c=document.createElement('canvas');c.width=2480;c.height=3508;await draw(c,j.name,false,mode);pages.push(c);}
+    await draw(cv,j.name,false);
+    const url=URL.createObjectURL(pdfFromCanvases(pages));
+    const post=j.kind==='post'?'<br><br>\ud83d\udcee Your printed copy will be posted within 3 working days.':'';
+    msg.innerHTML=`<div class="ok"><b>Thank you, AZooPal!</b> Your print is ready: the name print, a colouring-in version and fact cards for every AZoomal in the name.${post}<br><br><a download="AZoomals-${j.name}.pdf" href="${url}"><button>Download ${j.name}.pdf</button></a><br><br>We've emailed you a link too, so you can download it again any time.</div>`;
+  }catch(e){msg.textContent='We couldn\u2019t confirm that payment. If you were charged, reply to your receipt email and we\u2019ll sort it.';}
 }
 const sid=new URLSearchParams(location.search).get('session_id');
 if(sid)paid(sid);else refresh();
