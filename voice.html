@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AZoomal Voice Message</title>
+<meta name="description" content="A personalised voice message for your child from their favourite AZoomal.">
+<link rel="icon" href="/web-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FFF8EC;--ink:#3b2a1a;--soft:#8a7f6a;--card:#fff;--accent:#2db59b;--red:#e2553f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1813;--ink:#f6ecdc;--soft:#b9ad97;--card:#2a231c}}
+:root[data-theme="dark"]{--bg:#1d1813;--ink:#f6ecdc;--soft:#b9ad97;--card:#2a231c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Fredoka',system-ui,sans-serif;line-height:1.45}
+.wrap{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+a{color:var(--accent)}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.logo{font-weight:700;font-size:26px;text-decoration:none;color:var(--ink)}.logo b{color:var(--red)}
+h1{font-size:clamp(28px,7vw,44px);margin:6px 0 6px;line-height:1.1}
+.sub{color:var(--soft);margin:0 0 20px;font-size:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+input{flex:1 1 220px;font:inherit;font-size:22px;padding:14px 18px;border-radius:999px;border:3px solid var(--ink);background:var(--card);color:var(--ink);text-transform:uppercase;letter-spacing:2px;min-width:0}
+button{font:inherit;font-weight:700;font-size:20px;padding:14px 26px;border-radius:999px;border:0;background:var(--accent);color:#fff;cursor:pointer}
+button[disabled]{opacity:.5;cursor:default}
+.hint{color:var(--soft);font-size:14px;margin:8px 4px 0}
+.prev{margin:22px 0;background:var(--card);border-radius:18px;padding:10px;box-shadow:0 6px 24px rgba(0,0,0,.12)}
+canvas{width:100%;height:auto;display:block;border-radius:10px}
+.buy{display:grid;gap:12px}.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card);border-radius:18px;padding:16px 18px}.opt .price small{max-width:380px}
+.price{font-size:30px;font-weight:700}.price small{font-size:15px;color:var(--soft);font-weight:500;display:block}
+.msg{margin-top:12px;font-size:17px}
+.ok{background:#e4f7f1;color:#155e4f;padding:14px 16px;border-radius:14px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ok{background:#163a32;color:#bff0e2}}
+.lab{display:block;font-weight:700;font-size:19px;margin:20px 0 8px}
+.chars{display:grid;grid-template-columns:repeat(auto-fill,minmax(84px,1fr));gap:8px}
+.ch{display:flex;flex-direction:column;align-items:center;gap:4px;background:var(--card);border:3px solid transparent;border-radius:14px;padding:6px;font:inherit;font-size:12px;color:var(--ink);cursor:pointer}
+.ch img{height:70px;max-width:100%;object-fit:contain}.ch.on{border-color:var(--accent)}
+select{font:inherit;font-size:18px;padding:12px 14px;border-radius:999px;border:3px solid var(--ink);background:var(--card);color:var(--ink)}
+.script{margin:18px 0;background:var(--card);border-radius:14px;padding:14px 16px;font-size:16px}.script small{color:var(--soft)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="logo" href="/">A<b>Z</b>oomals</a><a href="/name">Name print</a></div>
+  <h1>A message from an AZoomal</h1>
+  <p class="sub">Your child's favourite AZoomal says their name and a special message, in their own voice. You get an MP3 to play, keep and share.</p>
+  <div id="form">
+  <label class="lab">1. Who's it from?</label>
+  <div class="chars" id="chars"></div>
+  <label class="lab" for="nm">2. Child's name</label>
+  <input id="nm" maxlength="20" placeholder="Child's name" autocomplete="off" style="text-transform:none;letter-spacing:0;width:100%">
+  <p class="hint">Spell it how it sounds if it's unusual (for example "Neeve" for Niamh).</p>
+  <label class="lab" for="occ">3. What's it for?</label>
+  <div class="row"><select id="occ"><option value="birthday">Happy birthday</option><option value="welldone">Well done</option><option value="goodnight">Good night</option><option value="christmas">Merry Christmas</option></select>
+  <select id="age"><option value="0">Age (optional)</option><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="4">4</option><option value="5">5</option><option value="6">6</option><option value="7">7</option><option value="8">8</option><option value="9">9</option><option value="10">10</option><option value="11">11</option><option value="12">12</option></select></div>
+  <div class="script" id="script"></div>
+  <div class="opt"><div class="price">£3.99<small>MP3 voice message, ready in about a minute. Emailed to you too.</small></div><button id="buy">Buy £3.99</button></div>
+  </div>
+  <div class="msg" id="msg"></div>
+</div>
+<script>
+const NAMES={A:"Apex Alligator",B:"Bonnie Brash Badger",C:"Clyde Cowboy Cheetah",D:"Dusky Dragon",E:"Easy E Elephant",F:"Frisk Fox",G:"Gotti Giraffe",H:"Hendrix Hill Horse",I:"Indy Iguana",J:"Juice Jackal",K:"Kingston Kangaroo",L:"Lucky Lobster",M:"Magic Monkey",N:"New Rainbow Land",O:"Otto Octopus",P:"Percy Penguin",Q:"Queen Quilla",R:"Referee Rhino",S:"Security Shark",T:"Twinkle Toes Tiger",U:"Umbrellabird",V:"Vance Viper",W:"Wilber Wolf",X:"Xander",Y:"Yareli",Z:"Zachary Zebra"};
+const WHO={A:"Apex",B:"Bonnie",C:"Clyde",D:"Dusky",E:"Easy E",F:"Frisk",G:"Gotti",H:"Hendrix",I:"Indy",J:"Juice",K:"Kingston",L:"Lucky",M:"Magic Monkey",O:"Otto",P:"Percy",Q:"Queen Quilla",R:"Referee Rhino",S:"Security Shark",T:"Twinkle Toes",U:"Umbrellabird",V:"Vance",W:"Wilber",X:"Xander",Y:"Yareli",Z:"Zachary"};
+const BYE={A:"Chin up, tail up, never give up!",B:"Keep shining, sugar!",C:"Stay speedy, kid!",D:"You're a real diamond!",E:"Relax and have a ball, kiddo!",F:"I knew you'd be brilliant. I always know.",G:"I can see you from all the way up here, and you're amazing!",H:"Yee-haw!",I:"Don't panic... you're doing great!",J:"Yip-yip-AWOOOOO!",K:"Keep bouncing, champ!",L:"And that's not luck, babe. That's all you.",M:"Abracadabra, alakazoo... a magic wish, just for you!",O:"I checked the rule book. You're officially wonderful!",P:"Let's go, let's go, let's go-o-o!",Q:"Royal hugs from your Queen!",R:"And remember, I'm always right... and I say you're brilliant!",S:"Rules are rules, and today's rule is: have fun!",T:"Big, quiet hugs... ROAR! Oops, sorry.",U:"Don't worry, I've got you covered!",V:"Sssimply ssssuper!",W:"You can't see me... but I can see you're brilliant!",X:"I see everything... and I see a superstar!",Y:"And I'm the boss, so that's official!",Z:"Right, everyone, listen up: you're brilliant!"};
+const ORD=n=>["","first","second","third","fourth","fifth","sixth","seventh","eighth","ninth","tenth","eleventh","twelfth"][n]||"";
+const $=id=>document.getElementById(id);let ch="Q",pv=null;
+const clean=v=>v.replace(/[^A-Za-z' -]/g,"").replace(/\s+/g," ").slice(0,20);
+$('chars').innerHTML=Object.keys(WHO).map(L=>`<button class="ch${L===ch?' on':''}" data-l="${L}" aria-label="${WHO[L]}"><img src="/name-art/${L}.webp" alt="" loading="lazy"><span>${WHO[L]}</span></button>`).join('');
+$('chars').onclick=e=>{const b=e.target.closest('.ch');if(!b)return;ch=b.dataset.l;document.querySelectorAll('.ch').forEach(x=>x.classList.toggle('on',x===b));if(pv)pv.pause();pv=new Audio('/audio/catch/'+ch+'.mp3');pv.play().catch(()=>{});upd();};
+function line(){const n=clean($('nm').value).trim()||"[name]",a=+$('age').value,o=$('occ').value;
+ const mid={birthday:`I heard it's your ${a?ORD(a)+" ":""}birthday today. Happy birthday! The whole of New Rainbow Land is cheering for you.`,welldone:"I heard you've been working really, really hard, and I'm so proud of you. Well done, superstar!",goodnight:"It's nearly bedtime, so snuggle up nice and cosy. All the AZoomals are going to sleep too. Sweet dreams!",christmas:"Merry Christmas! I hope Santa brings you everything on your list. Have a magical day!"}[o];
+ return `Hello ${n}! It's ${WHO[ch]}, from New Rainbow Land. ${mid} ${BYE[ch]}`;}
+function upd(){$('age').style.display=$('occ').value==='birthday'?'':'none';$('script').innerHTML='<b>'+WHO[ch]+' will say:</b><br>\u201c'+line().replace(/[<>]/g,'')+'\u201d<br><small>Tap a character to hear their voice.</small>';$('buy').disabled=!clean($('nm').value).trim();}
+['nm','occ','age'].forEach(i=>$(i).addEventListener('input',upd));upd();
+$('buy').onclick=async()=>{const b=$('buy');b.disabled=true;$('msg').textContent='Opening secure checkout\u2026';
+ try{const r=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'voice',name:clean($('nm').value).trim(),ch,occ:$('occ').value,age:+$('age').value})});const j=await r.json().catch(()=>({}));
+ if(j.url){location.href=j.url;return;}$('msg').textContent='The shop isn\u2019t open just yet.'+(j.error&&j.error!=='shop not open'?' ('+j.error+')':'');}catch(e){$('msg').textContent='Something went wrong. Please try again.';}b.disabled=false;};
+async function paid(sid){$('form').hidden=true;$('msg').textContent='Checking your payment\u2026';
+ try{const j=await (await fetch('/api/paid?session_id='+encodeURIComponent(sid))).json();if(!j.paid)throw 0;
+ $('msg').innerHTML=`<div class="ok"><b>Thank you, AZooPal!</b> ${WHO[j.ch]||'Your AZoomal'} is recording ${j.name.replace(/[<>]/g,'')}'s message now. It takes up to a minute.<br><br><img src="/name-art/${j.ch}.webp" alt="" style="height:160px"><br><audio id="au" controls preload="auto" style="width:100%" src="/api/voice-msg?session_id=${encodeURIComponent(sid)}"></audio><br><br><a id="dl" href="/api/voice-msg?session_id=${encodeURIComponent(sid)}" download="AZoomals-message-${j.name.replace(/[^A-Za-z-]/g,'')}.mp3"><button>Download MP3</button></a><br><br>We've emailed you a link too, so you can play it again any time.</div>`;
+ }catch(e){$('msg').textContent='We couldn\u2019t confirm that payment. If you were charged, reply to your receipt email and we\u2019ll sort it.';}}
+const sid=new URLSearchParams(location.search).get('session_id');if(sid)paid(sid);
+</script></body></html>

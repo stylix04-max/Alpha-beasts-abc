@@ -19,14 +19,16 @@ module.exports = async (req, res) => {
   const j = await r.json();
   const paid = j.payment_status === "paid";
   const md = j.metadata || {}, name = paid ? md.name || "" : "", kind = md.kind || "pdf";
+  const WHAT = { pdf: "name print", post: "name print", card: "birthday card", voice: "voice message" }[kind] || "name print";
+  const PAGE = { card: "/card", voice: "/voice" }[kind] || "/name";
   if (paid) {
     const origin = "https://" + (req.headers["x-forwarded-host"] || req.headers.host);
-    const link = origin + "/name?session_id=" + sid;
+    const link = origin + PAGE + "?session_id=" + sid;
     const email = j.customer_details && j.customer_details.email;
     const posted = kind === "post" ? `<p style="font-size:16px">📮 Your printed copy will be posted within 3 working days.</p>` : "";
-    if (email) await mail({ to: [email], subject: `👑 ${name}'s AZoomals name print`,
-      html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#fbf6ec;border-radius:16px;color:#222"><h1 style="margin:0 0 16px;font-size:28px">A<span style="color:#e2553f">Z</span>oomals</h1><p style="font-size:16px;line-height:1.5">Thank you, AZooPal! <b>${esc(name)}</b>'s name print is ready: the print, a colouring-in version and fact cards for every AZoomal in the name.</p>${posted}<p style="text-align:center;margin:26px 0"><a href="${link}" style="background:#2db59b;color:#fff;text-decoration:none;font-weight:bold;padding:14px 26px;border-radius:999px;display:inline-block">Download ${esc(name)}'s print</a></p><p style="font-size:13px;color:#8a7f6a">Keep this email: the button works any time you need another copy.</p></div>`,
-      text: `Thank you, AZooPal! ${name}'s name print is ready (print, colouring-in version and fact cards).\n${kind === "post" ? "Your printed copy will be posted within 3 working days.\n" : ""}\nDownload it any time: ${link}` }, "np-" + sid);
+    if (email) await mail({ to: [email], subject: `👑 ${name}'s AZoomals ${WHAT}`,
+      html: `<div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;padding:24px;background:#fbf6ec;border-radius:16px;color:#222"><h1 style="margin:0 0 16px;font-size:28px">A<span style="color:#e2553f">Z</span>oomals</h1><p style="font-size:16px;line-height:1.5">Thank you, AZooPal! <b>${esc(name)}</b>'s ${WHAT} is ready.</p>${posted}<p style="text-align:center;margin:26px 0"><a href="${link}" style="background:#2db59b;color:#fff;text-decoration:none;font-weight:bold;padding:14px 26px;border-radius:999px;display:inline-block">Open ${esc(name)}'s ${WHAT}</a></p><p style="font-size:13px;color:#8a7f6a">Keep this email: the button works any time you need another copy.</p></div>`,
+      text: `Thank you, AZooPal! ${name}'s ${WHAT} is ready.\n${kind === "post" ? "Your printed copy will be posted within 3 working days.\n" : ""}\nDownload it any time: ${link}` }, "np-" + sid);
     if (kind === "post") {
       const sh = j.shipping_details || (j.collected_information && j.collected_information.shipping_details) || {};
       const a = sh.address || {};
@@ -37,5 +39,5 @@ module.exports = async (req, res) => {
         text: `New printed name print to post.\nName: ${name}\nPost to: ${addr.replace(/<br>/g, ", ")}\nPrint: ${link}` }, "np-post-" + sid);
     }
   }
-  res.end(JSON.stringify({ paid, name, kind }));
+  res.end(JSON.stringify({ paid, name, kind, age: +md.age || 0, ch: md.ch || "Q", occ: md.occ || "birthday" }));
 };

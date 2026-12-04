@@ -1,0 +1,112 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AZoomals Birthday Card</title>
+<meta name="description" content="A personalised printable AZoomals birthday card with your child's name and age.">
+<link rel="icon" href="/web-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#FFF8EC;--ink:#3b2a1a;--soft:#8a7f6a;--card:#fff;--accent:#2db59b;--red:#e2553f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1813;--ink:#f6ecdc;--soft:#b9ad97;--card:#2a231c}}
+:root[data-theme="dark"]{--bg:#1d1813;--ink:#f6ecdc;--soft:#b9ad97;--card:#2a231c}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:'Fredoka',system-ui,sans-serif;line-height:1.45}
+.wrap{max-width:760px;margin:0 auto;padding:20px 16px 60px}
+a{color:var(--accent)}
+.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.logo{font-weight:700;font-size:26px;text-decoration:none;color:var(--ink)}.logo b{color:var(--red)}
+h1{font-size:clamp(28px,7vw,44px);margin:6px 0 6px;line-height:1.1}
+.sub{color:var(--soft);margin:0 0 20px;font-size:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+input{flex:1 1 220px;font:inherit;font-size:22px;padding:14px 18px;border-radius:999px;border:3px solid var(--ink);background:var(--card);color:var(--ink);text-transform:uppercase;letter-spacing:2px;min-width:0}
+button{font:inherit;font-weight:700;font-size:20px;padding:14px 26px;border-radius:999px;border:0;background:var(--accent);color:#fff;cursor:pointer}
+button[disabled]{opacity:.5;cursor:default}
+.hint{color:var(--soft);font-size:14px;margin:8px 4px 0}
+.prev{margin:22px 0;background:var(--card);border-radius:18px;padding:10px;box-shadow:0 6px 24px rgba(0,0,0,.12)}
+canvas{width:100%;height:auto;display:block;border-radius:10px}
+.buy{display:grid;gap:12px}.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;background:var(--card);border-radius:18px;padding:16px 18px}.opt .price small{max-width:380px}
+.price{font-size:30px;font-weight:700}.price small{font-size:15px;color:var(--soft);font-weight:500;display:block}
+.msg{margin-top:12px;font-size:17px}
+.ok{background:#e4f7f1;color:#155e4f;padding:14px 16px;border-radius:14px}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .ok{background:#163a32;color:#bff0e2}}
+select{font:inherit;font-size:18px;padding:12px 14px;border-radius:999px;border:3px solid var(--ink);background:var(--card);color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top"><a class="logo" href="/">A<b>Z</b>oomals</a><a href="/name">Name print</a></div>
+  <h1>AZoomals birthday card</h1>
+  <p class="sub">A personalised card with their name, age and their own letter's AZoomal on the front, and a royal message from Queen Quilla inside.</p>
+  <div id="form">
+  <div class="row"><input id="nm" maxlength="14" placeholder="Child's name" autocomplete="off" style="text-transform:none;letter-spacing:0">
+  <select id="age"><option value="1">Age 1</option><option value="2">Age 2</option><option value="3">Age 3</option><option value="4">Age 4</option><option value="5">Age 5</option><option value="6" selected>Age 6</option><option value="7">Age 7</option><option value="8">Age 8</option><option value="9">Age 9</option><option value="10">Age 10</option><option value="11">Age 11</option><option value="12">Age 12</option></select></div>
+  </div>
+  <div class="prev"><canvas id="cv" width="1754" height="1240"></canvas><canvas id="cv2" width="1754" height="1240" style="margin-top:10px"></canvas></div>
+  <div class="opt" id="buyBox"><div class="price">£2.99<small>Printable PDF. Print both pages double-sided (flip on short edge), then fold in half. Emailed to you too.</small></div><button id="buy">Buy £2.99</button></div>
+  <div class="msg" id="msg"></div>
+</div>
+<script>
+const NAMES={A:"Apex Alligator",B:"Bonnie Brash Badger",C:"Clyde Cowboy Cheetah",D:"Dusky Dragon",E:"Easy E Elephant",F:"Frisk Fox",G:"Gotti Giraffe",H:"Hendrix Hill Horse",I:"Indy Iguana",J:"Juice Jackal",K:"Kingston Kangaroo",L:"Lucky Lobster",M:"Magic Monkey",N:"New Rainbow Land",O:"Otto Octopus",P:"Percy Penguin",Q:"Queen Quilla",R:"Referee Rhino",S:"Security Shark",T:"Twinkle Toes Tiger",U:"Umbrellabird",V:"Vance Viper",W:"Wilber Wolf",X:"Xander",Y:"Yareli",Z:"Zachary Zebra"};
+const RB=['#E53935','#FB8C00','#F4B400','#43A047','#1E88E5','#8E24AA'];const IMG={};
+function img(L){if(!IMG[L])IMG[L]=new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src='/name-art/'+L+'.webp';});return IMG[L];}
+const ORD=n=>n+((n%100>10&&n%100<14)?"th":({1:"st",2:"nd",3:"rd"}[n%10]||"th"));
+const clean=v=>v.replace(/[^A-Za-z' -]/g,'').replace(/\s+/g,' ').slice(0,14);
+function rainbow(c,text,cx,y,font,s,stroke){c.font=font;const ws=[...text].map(ch=>c.measureText(ch).width);let x=cx-ws.reduce((a,b)=>a+b,0)/2;c.textAlign='left';c.lineJoin='round';
+ [...text].forEach((ch,j)=>{c.lineWidth=stroke*s;c.strokeStyle='#3b2a1a';c.strokeText(ch,x,y);c.fillStyle=RB[j%6];c.fillText(ch,x,y);x+=ws[j];});c.textAlign='center';}
+function fit(c,text,max,size,w,F){let f=size;c.font=F(f);while(c.measureText(text).width>w&&f>20){f-=4;c.font=F(f);}return f;}
+async function drawOut(cv,name,age,wm){const W=cv.width,H=cv.height,s=W/3508,c=cv.getContext('2d');await document.fonts.load('700 40px Fredoka').catch(()=>{});
+ const F=n=>`700 ${n*s}px Fredoka, sans-serif`;c.fillStyle='#FFFFFF';c.fillRect(0,0,W,H);c.textBaseline='middle';c.textAlign='center';
+ // back (left)
+ c.fillStyle='#3b2a1a';c.font=F(90);c.fillText('AZoomals',W/4,H/2-60*s);c.font=F(44);c.fillStyle='#8a7f6a';c.fillText('Every letter an adventure',W/4,H/2+30*s);c.fillText('azoomals.co.uk',W/4,H/2+100*s);
+ c.strokeStyle='#e5dccb';c.setLineDash([20*s,16*s]);c.lineWidth=3*s;c.beginPath();c.moveTo(W/2,0);c.lineTo(W/2,H);c.stroke();c.setLineDash([]);
+ // front (right)
+ const fx=W*0.75;const L=(name.toUpperCase().match(/[A-Z]/)||['Q'])[0],ch=L==='N'?'Q':L;const im=await img(ch);
+ rainbow(c,'Happy Birthday',fx,240*s,F(190),s,10);
+ if(im){const mh=H*0.6,mw=W*0.34,sc=Math.min(mh/im.height,mw/im.width);c.drawImage(im,fx-im.width*sc/2-60*s,H*0.17+(mh-im.height*sc)/2,im.width*sc,im.height*sc);}
+ const bx=fx+600*s,by=H*0.36;c.fillStyle=RB[(age-1)%6];c.beginPath();c.arc(bx,by,200*s,0,7);c.fill();c.lineWidth=14*s;c.strokeStyle='#3b2a1a';c.stroke();
+ c.fillStyle='#fff';c.font=F(age>9?200:250);c.fillText(String(age),bx,by-10*s);c.font=F(56);c.fillText('TODAY!',bx,by+130*s);
+ const nm=(name||'Your name').trim();fit(c,nm,0,230,W*0.44,F);rainbow(c,nm,fx,H-230*s,c.font,s,12);
+ c.fillStyle='#8a7f6a';c.font=F(46);c.fillText((L==='N'?'Queen Quilla':NAMES[ch])+' says happy birthday!',fx,H-90*s);
+ if(wm){c.save();c.translate(W/2,H/2);c.rotate(-0.4);c.font=F(320);c.fillStyle='rgba(59,42,26,.12)';c.fillText('PREVIEW',0,0);c.restore();}}
+async function drawIn(cv,name,age,wm){const W=cv.width,H=cv.height,s=W/3508,c=cv.getContext('2d');const F=n=>`700 ${n*s}px Fredoka, sans-serif`,R=n=>`500 ${n*s}px Fredoka, sans-serif`;
+ c.fillStyle='#FFFFFF';c.fillRect(0,0,W,H);c.textBaseline='middle';c.textAlign='center';
+ const q=await img('Q');if(q){const mh=H*0.62,sc=Math.min(mh/q.height,W*0.3/q.width);c.drawImage(q,W/4-q.width*sc/2,H*0.08,q.width*sc,q.height*sc);}
+ c.fillStyle='#3b2a1a';c.font=F(70);c.fillText('A royal message from Queen Quilla',W/4,H*0.78);
+ const nm=(name||'friend').trim();const lines=[`Dear ${nm},`,'',`Happy ${ORD(age)} birthday!`,'Every AZoomal in New Rainbow Land','is cheering for you today.','','Have the most wonderful day!','','With royal love,','Queen Quilla \ud83d\udc51'];
+ c.textAlign='left';let y=H*0.16;lines.forEach((l,i)=>{c.font=i===0||i===2?F(72):R(64);c.fillStyle=i===2?'#E53935':'#3b2a1a';c.fillText(l,W*0.56,y);y+=l?100*s:50*s;});
+ c.font=F(56);c.fillStyle='#8a7f6a';c.fillText('From:',W*0.56,H*0.9);c.strokeStyle='#cbbfa6';c.lineWidth=4*s;c.beginPath();c.moveTo(W*0.56+180*s,H*0.9+20*s);c.lineTo(W*0.93,H*0.9+20*s);c.stroke();
+ if(wm){c.save();c.translate(W/2,H/2);c.rotate(-0.4);c.textAlign='center';c.font=F(320);c.fillStyle='rgba(59,42,26,.12)';c.fillText('PREVIEW',0,0);c.restore();}}
+function pdfFromCanvases(cvs){
+  const land=cvs[0].width>cvs[0].height,W=land?841.89:595.28,H=land?595.28:841.89,n=cvs.length,parts=[],offs=[];let len=0;const add=s=>{parts.push(s);len+=s.length;};
+  add('%PDF-1.4\n');const obj=(k,body)=>{offs[k]=len;add(k+' 0 obj\n'+body+'\nendobj\n');};
+  const kids=cvs.map((_,i)=>(3+i*3)+' 0 R').join(' ');
+  obj(1,'<< /Type /Catalog /Pages 2 0 R >>');obj(2,`<< /Type /Pages /Kids [${kids}] /Count ${n} >>`);
+  cvs.forEach((cv,i)=>{const p=3+i*3,im=p+1,ct=p+2;const jpg=atob(cv.toDataURL('image/jpeg',0.9).split(',')[1]);
+    obj(p,`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /Im0 ${im} 0 R >> >> /Contents ${ct} 0 R >>`);
+    obj(im,`<< /Type /XObject /Subtype /Image /Width ${cv.width} /Height ${cv.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${jpg.length} >>\nstream\n${jpg}\nendstream`);
+    const cs=`q ${W} 0 0 ${H} 0 0 cm /Im0 Do Q`;obj(ct,`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`);});
+  const tot=2+n*3,xref=len;let x=`xref\n0 ${tot+1}\n0000000000 65535 f \n`;for(let i=1;i<=tot;i++)x+=String(offs[i]).padStart(10,'0')+' 00000 n \n';
+  add(x+`trailer\n<< /Size ${tot+1} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  const all=parts.join(''),u=new Uint8Array(all.length);for(let i=0;i<all.length;i++)u[i]=all.charCodeAt(i)&255;
+  return new Blob([u],{type:'application/pdf'});
+}
+
+const $=id=>document.getElementById(id);
+function pdfLand(cvs){const b=pdfFromCanvases(cvs);return b;}
+let t;function refresh(){const n=clean($('nm').value).trim();$('buy').disabled=!n;drawOut($('cv'),n,+$('age').value,true);drawIn($('cv2'),n,+$('age').value,true);}
+$('nm').addEventListener('input',()=>{clearTimeout(t);t=setTimeout(refresh,150);});$('age').addEventListener('input',refresh);
+$('buy').onclick=async()=>{const b=$('buy');b.disabled=true;$('msg').textContent='Opening secure checkout\u2026';
+ try{const r=await fetch('/api/checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:'card',name:clean($('nm').value).trim(),age:+$('age').value})});const j=await r.json().catch(()=>({}));
+ if(j.url){location.href=j.url;return;}$('msg').textContent='The shop isn\u2019t open just yet.'+(j.error&&j.error!=='shop not open'?' ('+j.error+')':'');}catch(e){$('msg').textContent='Something went wrong. Please try again.';}b.disabled=false;};
+async function paid(sid){$('form').hidden=true;$('buyBox').hidden=true;$('msg').textContent='Checking your payment\u2026';
+ try{const j=await (await fetch('/api/paid?session_id='+encodeURIComponent(sid))).json();if(!j.paid)throw 0;
+ const a=document.createElement('canvas'),b=document.createElement('canvas');a.width=b.width=3508;a.height=b.height=2480;await drawOut(a,j.name,j.age||6,false);await drawIn(b,j.name,j.age||6,false);
+ await drawOut($('cv'),j.name,j.age||6,false);await drawIn($('cv2'),j.name,j.age||6,false);
+ const url=URL.createObjectURL(pdfFromCanvases([a,b]));
+ $('msg').innerHTML=`<div class="ok"><b>Thank you, AZooPal!</b> Your card is ready.<br><br><a download="AZoomals-birthday-card.pdf" href="${url}"><button>Download card PDF</button></a><br><br>Print both pages double-sided on A4 (flip on the short edge), then fold in half. We've emailed you a link too.</div>`;
+ }catch(e){$('msg').textContent='We couldn\u2019t confirm that payment. If you were charged, reply to your receipt email and we\u2019ll sort it.';}}
+const sid=new URLSearchParams(location.search).get('session_id');if(sid)paid(sid);else{$('nm').value='Ethan';refresh();}
+</script></body></html>
