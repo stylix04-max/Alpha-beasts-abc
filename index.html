@@ -189,6 +189,12 @@ tr.me td{background:rgba(58,134,255,.12)}
 .petdrop.hit{animation:none;transform:scale(1.6);opacity:0;transition:.25s}
 @keyframes petfall{to{top:110%}}
 .petsuds{position:absolute;transition:.3s;pointer-events:none}.petsuds.gone{transform:scale(1.8);opacity:0}
+.petacts .wide2{grid-column:1/-1}
+.deco{margin:.4rem 0 .8rem;text-align:center}
+.decogrid{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;margin-top:.5rem}
+.decoit{display:flex;flex-direction:column;align-items:center;gap:.1rem;font:inherit;font-size:.72rem;font-weight:700;line-height:1.15;padding:.45rem .2rem;border-radius:14px;border:3px solid transparent;background:rgba(0,0,0,.06);color:inherit;cursor:pointer}
+.decoit span{font-size:1.6rem}.decoit small{font-size:.65rem;font-weight:600;opacity:.8}
+.decoit.on{border-color:var(--c);background:#fff}.decoit.dim{opacity:.45}
 .needs{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;margin:.7rem 0 .4rem}
 .need{display:flex;flex-direction:column;align-items:center;gap:.15rem;font-size:1.1rem}.need small{font-size:.7rem;opacity:.75}
 .nbar{width:100%;height:.55rem;border-radius:9px;background:rgba(0,0,0,.1);overflow:hidden}.nbar i{display:block;height:100%;border-radius:9px;transition:width .5s,background .5s}
@@ -2499,6 +2505,13 @@ function petTile(){
   return `<button class="tile wide" style="--c:${col(b)}" data-go="pet"><span class="ic">${b.e||"🐾"}</span><span><b>${esc(b.name)}</b><br><span class="n">${S.food ? `${S.food} ${esc(b.boost.toLowerCase())} to feed` : "Play games to earn food"}</span></span></button>`;
 }
 
+const ROOM_ITEMS = [
+  ["window", "Window", 0, "🪟"], ["rug", "Team rug", 1, "🟠"], ["poster", "My poster", 2, "🖼️"], ["bunting", "Bunting", 2, "🎏"],
+  ["toybox", "Toy box", 2, "🧸"], ["tulip", "Flower pot", 2, "🌷"], ["mushroom", "Toadstool stool", 2, "🍄"], ["lamp", "Lamp", 3, "💡"],
+  ["bench", "Bench", 3, "🪑"], ["umbrella", "Beach brolly", 3, "⛱️"], ["bed", "Cosy bed", 4, "🛏️"], ["snowman", "Snowman", 4, "⛄"],
+  ["chicken", "Pet chicken", 5, "🐔"], ["trophy", "Trophy", 6, "🏆"], ["diamond", "Giant diamond", 8, "💎"], ["fountain", "Fountain", 10, "⛲"]
+];
+const roomCoins = () => Math.max(0, stars() - (S.roomSpent || 0));
 /* ---------- My AZoomal: a 3D pet with needs (food, fun, sleep, bath) ---------- */
 const NEEDS = {food: ["🍎", "Tummy"], fun: ["😊", "Happy"], sleep: ["💤", "Energy"], clean: ["🫧", "Clean"]};
 const NEED_DROP = {food: 7, fun: 6, sleep: 4, clean: 3};   // points lost per hour; never below 15, so nothing bad ever happens
@@ -2533,7 +2546,9 @@ function pet(){
       <div class="petacts">
         <button class="btn" id="aFeed">${b.e||"🍎"} Feed</button><button class="btn" id="aPlay">🎾 Play</button>
         <button class="btn" id="aBath">🛁 Bath</button><button class="btn" id="aBed">🌙 Bed</button>
+        <button class="btn ghost wide2" id="aDeco">🏠 Decorate ${esc(b.home || "my room")}</button>
       </div>
+      <div class="deco" id="deco" hidden></div>
       <p class="pantry" id="pantry"></p>
       <p class="feedback" id="fb" aria-live="polite"></p>
       <div class="xpbar"><span id="xpfill"></span></div>
@@ -2577,8 +2592,34 @@ function pet(){
     const T3 = THREE, w = stage.clientWidth || 320, h = stage.clientHeight || 300;
     const R = new T3.WebGLRenderer({antialias: true, alpha: true}); R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); R.setSize(w, h); stage.insertBefore(R.domElement, stage.firstChild);
     const sc = new T3.Scene(), hemi = new T3.HemisphereLight(0xffffff, 0x8a7a6a, 0.95), dl = new T3.DirectionalLight(0xffffff, 0.75); dl.position.set(2, 5, 6); sc.add(hemi, dl);
-    const floor = new T3.Mesh(new T3.CircleGeometry(2.2, 48), new T3.MeshLambertMaterial({color: new T3.Color(hexOf(b)).lerp(new T3.Color("#ffffff"), 0.55)})); floor.rotation.x = -Math.PI/2; sc.add(floor);
-    const cam = new T3.PerspectiveCamera(30, w/h, 0.1, 50); cam.position.set(0, 1.7, 8.2); cam.lookAt(0, 1.35, 0);
+    const team = new T3.Color(hexOf(b)), soft = team.clone().lerp(new T3.Color("#ffffff"), 0.72), wallC = team.clone().lerp(new T3.Color("#fff6e6"), 0.82);
+    const floor = new T3.Mesh(new T3.PlaneGeometry(12, 9), new T3.MeshLambertMaterial({color: new T3.Color("#c9a57a")})); floor.rotation.x = -Math.PI/2; floor.position.z = 2.8; sc.add(floor);
+    for (let i = -6; i <= 6; i++){ const ln = new T3.Mesh(new T3.PlaneGeometry(0.02, 9), new T3.MeshBasicMaterial({color: 0xb8936a})); ln.rotation.x = -Math.PI/2; ln.position.set(i*0.9, 0.002, 2.8); sc.add(ln); }
+    const wall = new T3.Mesh(new T3.PlaneGeometry(12, 7), new T3.MeshLambertMaterial({color: wallC})); wall.position.set(0, 3.5, -1.7); sc.add(wall);
+    const skirt = new T3.Mesh(new T3.BoxGeometry(12, 0.18, 0.05), new T3.MeshLambertMaterial({color: team})); skirt.position.set(0, 0.09, -1.67); sc.add(skirt);
+    const label = (txt, w, h, bg, fg, px) => { const c = document.createElement("canvas"); c.width = 512; c.height = Math.round(512*h/w); const g = c.getContext("2d"); g.fillStyle = bg; g.fillRect(0, 0, c.width, c.height); g.fillStyle = fg; g.font = `bold ${px}px Fredoka, Arial`; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(txt, c.width/2, c.height/2 + 4); return new T3.Mesh(new T3.PlaneGeometry(w, h), new T3.MeshBasicMaterial({map: new T3.CanvasTexture(c)})); };
+    const sign = label(b.home || "My room", 1.7, 0.36, "#" + team.getHexString(), "#ffffff", 64); sign.position.set(0, 3.65, -1.68); sc.add(sign);
+    const roomG = new T3.Group(); sc.add(roomG);
+    const box = (w, h, d, c, x, y, z) => { const m = new T3.Mesh(new T3.BoxGeometry(w, h, d), new T3.MeshLambertMaterial({color: c})); m.position.set(x, y, z); roomG.add(m); return m; };
+    const BUILD = {
+      window: () => { const f = box(1.3, 1.1, 0.06, 0xffffff, 1.75, 2.35, -1.66); const sky = new T3.Mesh(new T3.PlaneGeometry(1.14, 0.94), new T3.MeshBasicMaterial({color: 0x9fd6f5})); sky.position.set(1.75, 2.35, -1.62); roomG.add(sky);
+        const hill = new T3.Mesh(new T3.CircleGeometry(0.7, 24, 0, Math.PI), new T3.MeshBasicMaterial({color: 0x7cc46a})); hill.position.set(1.75, 1.88, -1.615); roomG.add(hill); box(0.04, 0.94, 0.02, 0xffffff, 1.75, 2.35, -1.6); box(1.14, 0.04, 0.02, 0xffffff, 1.75, 2.35, -1.6); },
+      rug: () => { const r = new T3.Mesh(new T3.CircleGeometry(1.25, 40), new T3.MeshLambertMaterial({color: soft})); r.rotation.x = -Math.PI/2; r.position.set(0, 0.01, 0.35); roomG.add(r);
+        const r2 = new T3.Mesh(new T3.RingGeometry(1.05, 1.15, 40), new T3.MeshLambertMaterial({color: team})); r2.rotation.x = -Math.PI/2; r2.position.set(0, 0.012, 0.35); roomG.add(r2); },
+      poster: () => { box(1.0, 1.3, 0.05, team, -1.75, 2.35, -1.66); if (ART[b.l]){ const tx = new T3.TextureLoader().load(ART[b.l]); const p = new T3.Mesh(new T3.PlaneGeometry(0.86, 1.16), new T3.MeshBasicMaterial({map: tx})); p.position.set(-1.75, 2.35, -1.62); roomG.add(p); } },
+      bunting: () => { const cols = [0xE53935, 0xFB8C00, 0xFDD835, 0x43A047, 0x1E88E5, 0x8E24AA]; for (let i = 0; i < 11; i++){ const x = -2.9 + i*0.58, y = 3.25 - Math.sin(i/10*Math.PI)*0.25; const t = new T3.Mesh(new T3.ConeGeometry(0.14, 0.3, 3), new T3.MeshLambertMaterial({color: cols[i % 6]})); t.rotation.z = Math.PI; t.position.set(x, y, -1.6); roomG.add(t); } },
+      toybox: () => { box(0.8, 0.5, 0.5, team, -2.35, 0.25, -1.2); box(0.84, 0.08, 0.54, 0xffffff, -2.35, 0.52, -1.2); const ball = new T3.Mesh(new T3.SphereGeometry(0.16, 16, 12), new T3.MeshLambertMaterial({color: 0xE53935})); ball.position.set(-2.1, 0.72, -1.2); roomG.add(ball); },
+      bed: () => { box(1.5, 0.35, 0.95, 0x8b5a2b, 2.2, 0.18, 0.2); box(1.42, 0.16, 0.9, 0xffffff, 2.2, 0.42, 0.2); box(1.0, 0.1, 0.92, team, 2.4, 0.52, 0.2); box(0.38, 0.14, 0.6, 0xffffff, 1.68, 0.56, 0.2); box(0.12, 0.9, 0.95, 0x8b5a2b, 1.45, 0.45, 0.2); }
+    };
+    const PROPS = {tulip: ["tulip", 0.55, -2.6, 1.1], mushroom: ["mushroom", 0.5, -1.3, 1.3], lamp: ["lamp", 1.6, 2.75, -1.25], bench: ["bench", 0.65, -1.15, -1.25], umbrella: ["umbrella", 1.5, -2.6, -0.2],
+      snowman: ["snowman", 0.95, 1.2, -1.3], chicken: ["chicken", 0.45, 1.25, 1.2], trophy: ["trophy", 0.55, -0.85, -1.45], diamond: ["diamond", 0.45, 0.85, -1.45], fountain: ["fountain", 1.0, 2.6, 1.2]};
+    const pets = [];
+    pet.buildRoom = () => { while (roomG.children.length) roomG.remove(roomG.children[0]); pets.length = 0;
+      const on = Object.assign({window: true}, S.roomOn || {});
+      ROOM_ITEMS.forEach(([id]) => { if (!on[id]) return; if (BUILD[id]) return BUILD[id]();
+        const p = PROPS[id]; if (!p) return; const g = propModel(T3, p[0], p[1], {byHeight: true}); g.position.set(p[2], 0, p[3]); g.rotation.y = p[2] > 0 ? -0.5 : 0.5; roomG.add(g); if (id === "chicken") pets.push(g); }); };
+    pet.buildRoom();
+    const cam = new T3.PerspectiveCamera(34, w/h, 0.1, 50); cam.position.set(0, 2.3, 10.2); cam.lookAt(0, 1.75, 0);
     mdl = meshyModel(T3, b.l); sc.add(mdl.group);
     let treat = null, tt0 = 0;
     pet.toss = () => { if (treat) sc.remove(treat); treat = PROP_OF[b.e] ? propModel(T3, PROP_OF[b.e], 0.45, {center: true}) : (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"); g.font = "100px serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(b.e || "🍎", 64, 70); const sp = new T3.Sprite(new T3.SpriteMaterial({map: new T3.CanvasTexture(c)})); sp.scale.set(0.5, 0.5, 0.5); return sp; })();
@@ -2588,7 +2629,8 @@ function pet(){
       const t = performance.now()/1000;
       if (treat){ const p = Math.min(1, (t - tt0)/0.7); treat.position.set(0.9*(1-p), 0.6 + 2.2*Math.sin(p*Math.PI)*0.6 + p*1.6, 4*(1-p)); treat.rotation.y = t*6; if (p >= 1){ sc.remove(treat); treat = null; } }
       mdl.group.rotation.y = asleep ? 0 : Math.sin((t - t0)*0.4)*0.35;
-      mdl.group.rotation.z = asleep ? 0.12 : 0; hemi.intensity = asleep ? 0.35 : 0.95; dl.intensity = asleep ? 0.15 : 0.75;
+      mdl.group.rotation.z = asleep ? 0.12 : 0; hemi.intensity = asleep ? 0.3 : 0.75; dl.intensity = asleep ? 0.12 : 0.55;
+      pets.forEach((g, i) => { g.position.y = Math.abs(Math.sin(t*3 + i))*0.08; g.rotation.y = Math.sin(t*0.7)*1.2; });
       mdl.update(t, 0); R.render(sc, cam); requestAnimationFrame(loop); };
     loop();
   }).catch(() => { if (document.contains(stage) && !stage.querySelector(".pet")) flat(); });
@@ -2658,6 +2700,19 @@ function pet(){
     nap = setInterval(() => { if (!document.contains(stage)){ clearInterval(nap); return; } bump("sleep", 6); if (N.sleep >= 100){ clearInterval(nap); careDay(); } }, 1000);
   };
   const hr = new Date().getHours(); if (document.body.classList.contains("night") || hr >= 19 || hr < 7) sleep(true);
+
+  // ---- decorate their room ----
+  const drawDeco = () => { const own = S.roomOwn || {}, on = Object.assign({window: true}, S.roomOn || {});
+    $("deco").innerHTML = `<p class="say">⭐ ${roomCoins()} star${roomCoins() === 1 ? "" : "s"} to spend</p><p class="sub">Win stars and medals in the games, then spend them on things for ${esc(b.name)}'s room. Tap something you own to put it out or tidy it away.</p>
+      <div class="decogrid">${ROOM_ITEMS.map(([id, nmx, cost, ic]) => { const has = !cost || own[id];
+        return `<button class="decoit ${has ? (on[id] ? "on" : "own") : (roomCoins() >= cost ? "" : "dim")}" data-id="${id}"><span>${ic}</span>${esc(nmx)}<small>${has ? (on[id] ? "In the room ✓" : "Put out") : `⭐ ${cost}`}</small></button>`; }).join("")}</div>`;
+    $("deco").querySelectorAll(".decoit").forEach(el => el.onclick = () => { const id = el.dataset.id, it = ROOM_ITEMS.find(x => x[0] === id), cost = it[2];
+      S.roomOwn = S.roomOwn || {}; S.roomOn = S.roomOn || {};
+      if (cost && !S.roomOwn[id]){ if (roomCoins() < cost){ say(`We need ${cost - roomCoins()} more stars for that. Let's play some games!`); return; }
+        S.roomSpent = (S.roomSpent || 0) + cost; S.roomOwn[id] = true; S.roomOn[id] = true; SFX.star && SFX.star(); hearts(8, it[3]); emote("win"); say(rnd([`Ooh, a ${it[1].toLowerCase()}! I love it!`, "Wow! Thank you!", "That looks amazing in here!"])); }
+      else { S.roomOn[id] = !Object.assign({window: true}, S.roomOn)[id]; if (S.roomOn[id]) emote("wave"); }
+      save(); if (pet.buildRoom) pet.buildRoom(); drawDeco(); }); };
+  $("aDeco").onclick = () => { const d = $("deco"); d.hidden = !d.hidden; if (!d.hidden){ drawDeco(); d.scrollIntoView({behavior: "smooth", block: "nearest"}); } };
 
   // ---- hello ----
   later(() => { if (ep !== EPOCH) return; if (gift){ toast(`${b.name} found a treat! +1 ${b.e}`); say(`I found a treat for you today!`); } else say(asleep ? "Zzz... oh, hello! I'm sleepy." : `Hello! ${moodLine()}`); }, 900);
