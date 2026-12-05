@@ -1079,7 +1079,7 @@ function home(){
   const tile = t => `<button class="tile" style="--c:var(${t[4]})" data-go="${t[0]}"><span class="ic" aria-hidden="true">${t[1]}</span><span><b>${t[2]}</b><br><span class="n">${t[3]}</span></span></button>`;
   const sec = (icon, name, keys) => `<h3 class="sec"><span aria-hidden="true">${icon}</span> ${name}</h3><div class="hub">${keys.map(k => tile(T[k])).join("")}</div>`;
   const pb = S.pet ? byL(S.pet) : null, hero = (pb && ART[pb.l]) ? pb : byL("C");
-  const tips = ["Can you find all 26 letters in the Letter Hunt?", "Tap me to hear a joke!", "Trace a letter to win a sticker!", "Pop the balloons in Rainbow Meadow!", "Have you met me in 3D yet?", "Win 3 questions to earn an AZoomal card!", "The zip wire is my favourite!"];
+  const tips = ["Can you find all 26 letters in the Letter Hunt?", "Tap me to hear a joke!", "Trace a letter to win a sticker!", "Pop the balloons in Rainbow Meadow!", "Have you met me in 3D yet?", "Answer 3 questions about me right in the games to win my card!", "The zip wire is my favourite!"];
   const tip = tips[new Date().getDate() % tips.length];
   const hello = S.name ? `Hello, ${esc(S.name)}!` : "Welcome to New Rainbow Land!";
   render(`
