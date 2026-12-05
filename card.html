@@ -108,5 +108,5 @@ async function paid(sid){$('form').hidden=true;$('buyBox').hidden=true;$('msg').
  const url=URL.createObjectURL(pdfFromCanvases([a,b]));
  $('msg').innerHTML=`<div class="ok"><b>Thank you, AZooPal!</b> Your card is ready.<br><br><a download="AZoomals-birthday-card.pdf" href="${url}"><button>Download card PDF</button></a><br><br>Print both pages double-sided on A4 (flip on the short edge), then fold in half. We've emailed you a link too.</div>`;
  }catch(e){$('msg').textContent='We couldn\u2019t confirm that payment. If you were charged, reply to your receipt email and we\u2019ll sort it.';}}
-const sid=new URLSearchParams(location.search).get('session_id');if(sid)paid(sid);else{$('nm').value='Ethan';refresh();}
+const sid=new URLSearchParams(location.search).get('session_id');if(sid)paid(sid);else{const qn=new URLSearchParams(location.search).get('n');$('nm').value=qn?qn.replace(/[^\p{L} '-]/gu,'').slice(0,14):'Ethan';refresh();}
 </script></body></html>

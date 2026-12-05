@@ -3,7 +3,7 @@
 // On a slow or patchy connection it gives up waiting after a few seconds and opens the saved copy.
 // 3D engine, fonts and voice clips are kept once downloaded. Icons and the manifest refresh quietly in the background.
 // Change the version below whenever the icons or manifest change.
-const CACHE = "ab-abc-v3";
+const CACHE = "ab-abc-v4";
 const FONTS = "https://fonts.googleapis.com/css2?family=Andika:wght@400;700&family=Lilita+One&display=swap";
 const CORE = ["/", "/index.html", "/manifest.json", "/icon-192.png", "/icon-512.png", "/web-icon.png",
   "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js", FONTS];
@@ -33,7 +33,7 @@ self.addEventListener("fetch", e => {
   }
 
   // 3D engine, fonts and voice clips: never change, so use the saved copy if we have one
-  const keep = url.hostname.endsWith("cdnjs.cloudflare.com") || url.hostname.endsWith("fonts.googleapis.com") || url.hostname.endsWith("fonts.gstatic.com") || url.pathname.startsWith("/api/tts");
+  const keep = url.hostname.endsWith("cdnjs.cloudflare.com") || url.hostname.endsWith("fonts.googleapis.com") || url.hostname.endsWith("fonts.gstatic.com") || url.pathname.startsWith("/api/tts") || url.pathname.startsWith("/art/");
   if (keep){
     e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(r => { if (good(r)) save(req, r.clone()); return r; })));
     return;

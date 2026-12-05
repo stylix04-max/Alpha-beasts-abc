@@ -149,6 +149,7 @@ async function paid(sid){
   }catch(e){msg.textContent='We couldn\u2019t confirm that payment. If you were charged, reply to your receipt email and we\u2019ll sort it.';}
 }
 const sid=new URLSearchParams(location.search).get('session_id');
+const qn=new URLSearchParams(location.search).get('n');if(qn&&!sid)nm.value=qn.replace(/[^A-Za-z'-]/g,'').slice(0,10).toUpperCase();
 if(sid)paid(sid);else refresh();
 </script>
 </body>
