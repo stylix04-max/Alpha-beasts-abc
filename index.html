@@ -189,6 +189,10 @@ tr.me td{background:rgba(58,134,255,.12)}
 .petdrop.hit{animation:none;transform:scale(1.6);opacity:0;transition:.25s}
 @keyframes petfall{to{top:110%}}
 .petsuds{position:absolute;transition:.3s;pointer-events:none}.petsuds.gone{transform:scale(1.8);opacity:0}
+.petmore{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;margin:.2rem 0 .4rem}
+.petmore button{display:flex;flex-direction:column;align-items:center;font:inherit;font-size:1.5rem;padding:.35rem 0;border-radius:14px;border:0;background:rgba(0,0,0,.06);color:inherit;cursor:pointer}
+.petmore small{font-size:.7rem;font-weight:700}
+.petflash{position:absolute;inset:0;background:#fff;z-index:9;animation:petflash .45s ease-out forwards;pointer-events:none}@keyframes petflash{from{opacity:1}to{opacity:0}}
 .petacts .wide2{grid-column:1/-1}
 .deco{margin:.4rem 0 .8rem;text-align:center}
 .decogrid{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;margin-top:.5rem}
@@ -2548,6 +2552,7 @@ function pet(){
         <button class="btn" id="aBath">🛁 Bath</button><button class="btn" id="aBed">🌙 Bed</button>
         <button class="btn ghost wide2" id="aDeco">🏠 Decorate ${esc(b.home || "my room")}</button>
       </div>
+      <div class="petmore"><button id="aWear">🎩<small>Dress up</small></button><button id="aTrick">⭐<small>Tricks</small></button><button id="aFriend">👋<small>Friend</small></button><button id="aPhoto">📸<small>Photo</small></button></div>
       <div class="deco" id="deco" hidden></div>
       <p class="pantry" id="pantry"></p>
       <p class="feedback" id="fb" aria-live="polite"></p>
@@ -2590,7 +2595,7 @@ function pet(){
   else loadThree().then(() => gltfLoader()).then(() => {
     if (ep !== EPOCH || !document.contains(stage)) return;
     const T3 = THREE, w = stage.clientWidth || 320, h = stage.clientHeight || 300;
-    const R = new T3.WebGLRenderer({antialias: true, alpha: true}); R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); R.setSize(w, h); stage.insertBefore(R.domElement, stage.firstChild);
+    const R = new T3.WebGLRenderer({antialias: true, alpha: true, preserveDrawingBuffer: true}); R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); R.setSize(w, h); stage.insertBefore(R.domElement, stage.firstChild); pet.canvas = R.domElement;
     const sc = new T3.Scene(), hemi = new T3.HemisphereLight(0xffffff, 0x8a7a6a, 0.95), dl = new T3.DirectionalLight(0xffffff, 0.75); dl.position.set(2, 5, 6); sc.add(hemi, dl);
     const team = new T3.Color(hexOf(b)), soft = team.clone().lerp(new T3.Color("#ffffff"), 0.72), wallC = team.clone().lerp(new T3.Color("#fff6e6"), 0.82);
     const floor = new T3.Mesh(new T3.PlaneGeometry(12, 9), new T3.MeshLambertMaterial({color: new T3.Color("#c9a57a")})); floor.rotation.x = -Math.PI/2; floor.position.z = 2.8; sc.add(floor);
@@ -2619,6 +2624,17 @@ function pet(){
       ROOM_ITEMS.forEach(([id]) => { if (!on[id]) return; if (BUILD[id]) return BUILD[id]();
         const p = PROPS[id]; if (!p) return; const g = propModel(T3, p[0], p[1], {byHeight: true}); g.position.set(p[2], 0, p[3]); g.rotation.y = p[2] > 0 ? -0.5 : 0.5; roomG.add(g); if (id === "chicken") pets.push(g); }); };
     pet.buildRoom();
+    // hat sits on the head bone so it moves with every dance
+    let hat = null, headBone = null;
+    pet.wear = () => { if (hat && hat.parent) hat.parent.remove(hat); hat = null; const id = S.petOutfit || "none"; if (id === "none" || !mdl.ready) return;
+      if (!headBone && mdl.root) mdl.root.traverse(o => { if (!headBone && o.isBone && /head/i.test(o.name) && !/end|top/i.test(o.name)) headBone = o; });
+      hat = outfitMesh(T3, id, 1.1);
+      if (headBone){ const ws = new T3.Vector3(); headBone.getWorldScale(ws); hat.scale.setScalar(1/ws.x); hat.position.set(0, 0.32/ws.y, id === "shades" ? 0.06/ws.z : 0); headBone.add(hat); }
+      else { hat.position.y = mdl.height*0.97; mdl.group.add(hat); } };
+    // a friend pops round to play
+    let friend = null;
+    pet.visit = L => { if (friend) return; friend = meshyModel(T3, L); friend.group.scale.setScalar(0.85); friend.group.position.set(2.0, 0, 0.6); friend.group.rotation.y = -0.6; sc.add(friend.group); };
+    pet.friend = () => friend;
     const cam = new T3.PerspectiveCamera(34, w/h, 0.1, 50); cam.position.set(0, 2.3, 10.2); cam.lookAt(0, 1.75, 0);
     mdl = meshyModel(T3, b.l); sc.add(mdl.group);
     let treat = null, tt0 = 0;
@@ -2631,8 +2647,11 @@ function pet(){
       mdl.group.rotation.y = asleep ? 0 : Math.sin((t - t0)*0.4)*0.35;
       mdl.group.rotation.z = asleep ? 0.12 : 0; hemi.intensity = asleep ? 0.3 : 0.75; dl.intensity = asleep ? 0.12 : 0.55;
       pets.forEach((g, i) => { g.position.y = Math.abs(Math.sin(t*3 + i))*0.08; g.rotation.y = Math.sin(t*0.7)*1.2; });
+      if (mdl.ready && !hat && (S.petOutfit || "none") !== "none" && !pet.worn){ pet.worn = 1; pet.wear(); }
+      if (friend) friend.update(t, 0);
       mdl.update(t, 0); R.render(sc, cam); requestAnimationFrame(loop); };
-    loop();
+    pet.worn = 0; loop();
+    if (friend == null) mdl.group.position.x = 0;
   }).catch(() => { if (document.contains(stage) && !stage.querySelector(".pet")) flat(); });
 
   // ---- pats and tickles ----
@@ -2701,6 +2720,40 @@ function pet(){
   };
   const hr = new Date().getHours(); if (document.body.classList.contains("night") || hr >= 19 || hr < 7) sleep(true);
 
+  // ---- dress up, tricks, a friend's visit, photos ----
+  const TRICKS = [["wave", "👋", "Wave", 1], ["dance", "💃", "Dance", 2], ["special", "⚡", b.power || "Super power", POWER_LEVEL], ["win", "🏆", "Victory pose", 4], ["party", "🎉", "Party time", 6]];
+  const panel = html => { const d = $("deco"); d.innerHTML = html; d.hidden = false; d.scrollIntoView({behavior: "smooth", block: "nearest"}); return d; };
+  $("aWear").onclick = () => { const d = panel(`<p class="say">Dress up ${esc(b.name)}</p><p class="sub">Win more stars to unlock more hats.</p><div class="decogrid">${OUTFITS.filter(o => o[2] < 999 || outfitOpen(o[0])).map(o => { const open = outfitOpen(o[0]), on = (S.petOutfit || "none") === o[0];
+      return `<button class="decoit ${on ? "on" : open ? "own" : "dim"}" data-id="${o[0]}"><span>${o[3]}</span>${esc(o[1])}<small>${on ? "Wearing ✓" : open ? "Try on" : `⭐ ${o[2]}`}</small></button>`; }).join("")}</div>`);
+    d.querySelectorAll(".decoit").forEach(el => el.onclick = () => { const id = el.dataset.id; if (!outfitOpen(id)) return say("I need more stars for that one!");
+      S.petOutfit = id; save(); if (pet.wear) pet.wear(); emote("wave"); say(id === "none" ? "Ahh, that's comfy." : rnd(["How do I look?", "Ooh, fancy!", "I love it!"])); $("aWear").click(); }); };
+  $("aTrick").onclick = () => { const L = petLevel(S.petXP[b.l] || 0); const d = panel(`<p class="say">Tricks</p><p class="sub">${esc(b.name)} learns new tricks as they grow.</p><div class="decogrid">${TRICKS.map(([k, ic, nmx, lv]) =>
+      `<button class="decoit ${L >= lv ? "own" : "dim"}" data-k="${k}" data-lv="${lv}"><span>${ic}</span>${esc(nmx)}<small>${L >= lv ? "Do it!" : `Level ${lv}`}</small></button>`).join("")}</div>`);
+    d.querySelectorAll(".decoit").forEach(el => el.onclick = () => { if (asleep) return say("Zzz...", false); if (L < +el.dataset.lv) return say(`I'll learn that at level ${el.dataset.lv}!`);
+      emote(el.dataset.k); hearts(5); bump("fun", 2); if (el.dataset.k === "special") say(`${b.power}!`); }); };
+  $("aFriend").onclick = () => {
+    if (asleep) return say("Shh, it's too late for visitors.", false);
+    if (pet.friend && pet.friend()) return say("We're already playing together!");
+    if (S.visitDay === today()) return say("My friend already came today. Maybe tomorrow!");
+    if (!pet.visit) return say("My friends can only visit in 3D.");
+    const pals = MESHY_RIG.split("").filter(l => l !== b.l && l !== "X" && l !== "Y"), f = byL(rnd(pals));
+    S.visitDay = today(); save(); pet.visit(f.l); careDay();
+    later(() => { speak(`Hi ${nm(b)}! Can I come and play?`, null, {beast: f.l}); bub.textContent = `${f.name}: Hi ${b.name}! Can I come and play?`; bub.classList.add("on"); }, 900);
+    later(() => { emote("dance"); const fr = pet.friend(); if (fr && fr.ready) fr.emote = {k: "dance", t0: performance.now()/1000}; bump("fun", 25); hearts(10); say(`Yay! ${f.name} came to visit!`); }, 4200);
+  };
+  $("aPhoto").onclick = async () => {
+    const src = pet.canvas || stage.querySelector("img"); if (!src) return;
+    const sw0 = src.width || src.naturalWidth, sh0 = src.height || src.naturalHeight, W = 1080, H = Math.round(60 + Math.min((W - 120)*sh0/sw0, 1000) + 250), c = document.createElement("canvas"); c.width = W; c.height = H; const g = c.getContext("2d");
+    g.fillStyle = "#fff"; g.fillRect(0, 0, W, H); g.fillStyle = col(b).startsWith("var") ? hexOf(b) : col(b); g.fillRect(0, 0, W, H);
+    g.fillStyle = "#fff"; g.fillRect(40, 40, W - 80, H - 80);
+    const sw = src.width || src.naturalWidth, sh = src.height || src.naturalHeight, bw = W - 120, bh = bw*sh/sw; g.drawImage(src, 60, 60, bw, Math.min(bh, 1000));
+    g.fillStyle = "#3b2a1a"; g.textAlign = "center"; g.font = "bold 72px Fredoka, Arial"; g.fillText(b.name, W/2, 60 + Math.min(bh, 1000) + 100);
+    g.font = "500 40px Fredoka, Arial"; g.fillStyle = "#8a7f6a"; g.fillText(`Level ${petLevel(S.petXP[b.l] || 0)} · ${b.home || "New Rainbow Land"} · azoomals.co.uk`, W/2, 60 + Math.min(bh, 1000) + 170);
+    flashT(); const blob = await new Promise(r => c.toBlob(r, "image/png")), file = new File([blob], `${b.name.replace(/\W+/g, "-")}.png`, {type: "image/png"});
+    if (navigator.canShare && navigator.canShare({files: [file]})){ try { await navigator.share({files: [file], title: b.name}); return; } catch (e) { if (e.name === "AbortError") return; } }
+    const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); toast("Photo saved!"); };
+  const flashT = () => { const f = document.createElement("div"); f.className = "petflash"; stage.appendChild(f); setTimeout(() => f.remove(), 450); SFX.star && SFX.star(); emote("win"); };
+
   // ---- decorate their room ----
   const drawDeco = () => { const own = S.roomOwn || {}, on = Object.assign({window: true}, S.roomOn || {});
     $("deco").innerHTML = `<p class="say">⭐ ${roomCoins()} star${roomCoins() === 1 ? "" : "s"} to spend</p><p class="sub">Win stars and medals in the games, then spend them on things for ${esc(b.name)}'s room. Tap something you own to put it out or tidy it away.</p>
@@ -2712,7 +2765,7 @@ function pet(){
         S.roomSpent = (S.roomSpent || 0) + cost; S.roomOwn[id] = true; S.roomOn[id] = true; SFX.star && SFX.star(); hearts(8, it[3]); emote("win"); say(rnd([`Ooh, a ${it[1].toLowerCase()}! I love it!`, "Wow! Thank you!", "That looks amazing in here!"])); }
       else { S.roomOn[id] = !Object.assign({window: true}, S.roomOn)[id]; if (S.roomOn[id]) emote("wave"); }
       save(); if (pet.buildRoom) pet.buildRoom(); drawDeco(); }); };
-  $("aDeco").onclick = () => { const d = $("deco"); d.hidden = !d.hidden; if (!d.hidden){ drawDeco(); d.scrollIntoView({behavior: "smooth", block: "nearest"}); } };
+  $("aDeco").onclick = () => { const d = $("deco"); d.hidden = false; drawDeco(); d.scrollIntoView({behavior: "smooth", block: "nearest"}); };
 
   // ---- hello ----
   later(() => { if (ep !== EPOCH) return; if (gift){ toast(`${b.name} found a treat! +1 ${b.e}`); say(`I found a treat for you today!`); } else say(asleep ? "Zzz... oh, hello! I'm sleepy." : `Hello! ${moodLine()}`); }, 900);
@@ -4589,8 +4642,11 @@ function resultBeast(won){
     let fired = false; const t0 = performance.now();
     const loop = () => { if (!document.contains(el)){ R.dispose(); return; } const t = (performance.now() - t0)/1000;
       if (mdl.ready && !fired && t > 0.3){ fired = true; mdl.emote = {k: won ? "win" : "lose", t0: t}; if (won) later(() => { mdl.emote = {k: "party", t0: (performance.now() - t0)/1000}; }, 3200); }
+      if (mdl.ready && !hat && (S.petOutfit || "none") !== "none" && !pet.worn){ pet.worn = 1; pet.wear(); }
+      if (friend) friend.update(t, 0);
       mdl.update(t, 0); R.render(sc, cam); requestAnimationFrame(loop); };
-    loop();
+    pet.worn = 0; loop();
+    if (friend == null) mdl.group.position.x = 0;
   }).catch(() => {});
 }
 function gltfLoader(){
@@ -4610,7 +4666,7 @@ function meshyModel(T3, l){
       const root = T3.SkeletonUtils ? T3.SkeletonUtils.clone(gl.scene) : gl.scene; root.traverse(o => { if (o.isMesh){ o.castShadow = true; o.frustumCulled = false; if (o.material){ o.material.metalness = 0; o.material.roughness = 1; if (o.material.map){ o.material.map.encoding = T3.LinearEncoding; o.material.needsUpdate = true; } } } });
       let gb = null; root.traverse(o => { if (o.isMesh && !gb){ o.geometry.computeBoundingBox(); gb = o.geometry.boundingBox; } });
       const k = gb ? Math.min(H/Math.max(0.01, gb.max.y - gb.min.y), 3.1/Math.max(0.01, gb.max.x - gb.min.x, gb.max.z - gb.min.z)) : H/1.7;   // wide ones (Easy E on all fours) are fitted by width   // skinned: use the bind-pose mesh size (the armature carries its own 0.01 scale)
-      root.scale.set(k, k, k); root.position.y = gb ? -gb.min.y*k : 0; body.add(root);
+      root.scale.set(k, k, k); root.position.y = gb ? -gb.min.y*k : 0; body.add(root); api.root = root; api.k = k;
       mixer = new T3.AnimationMixer(root);
       Object.entries(MESHY_CLIPS).forEach(([key, name]) => { const c = gl.animations.find(a => a.name === name); if (c){ const a = mixer.clipAction(c); if (key !== "idle" && key !== "walk" && key !== "run"){ a.setLoop(T3.LoopOnce, 1); a.clampWhenFinished = true; } acts[key] = a; } });
       mixer.addEventListener("finished", e => { if (oneShot && e.action === acts[oneShot]){ oneShot = null; play("idle", 0.35); } });
