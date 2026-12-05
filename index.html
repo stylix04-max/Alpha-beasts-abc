@@ -177,6 +177,23 @@ tr.me td{background:rgba(58,134,255,.12)}
 .stars{font-size:1.4rem;letter-spacing:2px}
 @media (prefers-reduced-motion: reduce){.hole .pop{animation:none}}
 /* Adopt an AZoomal */
+.pet3d{position:relative;height:19rem;margin:.4rem -.4rem 0;border-radius:18px;overflow:hidden;background:radial-gradient(circle at 50% 35%,#fff 0,color-mix(in srgb,var(--c) 18%,#fff) 70%);touch-action:none;user-select:none}
+.pet3d canvas{position:absolute;inset:0;width:100%!important;height:100%!important}
+.pet3d .pet{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}
+.petbub{position:absolute;left:50%;top:.6rem;transform:translateX(-50%) scale(.8);max-width:85%;background:#fff;color:#2b2b2b;border-radius:16px;padding:.45rem .8rem;font-weight:700;font-size:.95rem;box-shadow:0 3px 0 rgba(0,0,0,.12);opacity:0;transition:.25s;z-index:4;pointer-events:none}
+.petbub.on{opacity:1;transform:translateX(-50%) scale(1)}
+.petfx{position:absolute;inset:0;z-index:3;pointer-events:none}.petfx>*{pointer-events:auto}
+.petdark{position:absolute;inset:0;background:rgba(15,20,50,.55);opacity:0;transition:opacity .8s;z-index:2;pointer-events:none}.petdark.on{opacity:1}
+.pet3d .zzz{z-index:5;top:auto!important;bottom:22%;right:18%;left:auto!important}
+.petdrop{position:absolute;top:-2.5rem;font-size:2.2rem;background:none;border:0;padding:.3rem;cursor:pointer;animation:petfall 2.6s linear forwards}
+.petdrop.hit{animation:none;transform:scale(1.6);opacity:0;transition:.25s}
+@keyframes petfall{to{top:110%}}
+.petsuds{position:absolute;transition:.3s;pointer-events:none}.petsuds.gone{transform:scale(1.8);opacity:0}
+.needs{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;margin:.7rem 0 .4rem}
+.need{display:flex;flex-direction:column;align-items:center;gap:.15rem;font-size:1.1rem}.need small{font-size:.7rem;opacity:.75}
+.nbar{width:100%;height:.55rem;border-radius:9px;background:rgba(0,0,0,.1);overflow:hidden}.nbar i{display:block;height:100%;border-radius:9px;transition:width .5s,background .5s}
+.petacts{display:grid;grid-template-columns:1fr 1fr;gap:.5rem;margin:.5rem 0}.petacts .btn{margin:0}
+
 .petcard{background:var(--paper);border-radius:22px;padding:1.2rem;box-shadow:0 6px 0 rgba(0,0,0,.15);text-align:center;position:relative;overflow:hidden}
 .pet-stage{position:relative;height:13rem;display:grid;place-items:center;margin-top:.4rem}
 .pet{position:relative;width:9.5rem;height:9.5rem;border-radius:30px;background:var(--c);box-shadow:0 10px 0 rgba(0,0,0,.25);animation:bob 2.6s ease-in-out infinite}
@@ -2482,87 +2499,169 @@ function petTile(){
   return `<button class="tile wide" style="--c:${col(b)}" data-go="pet"><span class="ic">${b.e||"🐾"}</span><span><b>${esc(b.name)}</b><br><span class="n">${S.food ? `${S.food} ${esc(b.boost.toLowerCase())} to feed` : "Play games to earn food"}</span></span></button>`;
 }
 
+/* ---------- My AZoomal: a 3D pet with needs (food, fun, sleep, bath) ---------- */
+const NEEDS = {food: ["🍎", "Tummy"], fun: ["😊", "Happy"], sleep: ["💤", "Energy"], clean: ["🫧", "Clean"]};
+const NEED_DROP = {food: 7, fun: 6, sleep: 4, clean: 3};   // points lost per hour; never below 15, so nothing bad ever happens
+function needsNow(){
+  petState(); const now = Date.now();
+  if (!S.needs) S.needs = {food: 70, fun: 70, sleep: 80, clean: 80, t: now};
+  const hrs = Math.min(48, (now - (S.needs.t || now))/3.6e6);
+  Object.keys(NEED_DROP).forEach(k => { S.needs[k] = Math.max(15, Math.min(100, (S.needs[k] ?? 70) - NEED_DROP[k]*hrs)); });
+  S.needs.t = now; return S.needs;
+}
+const PET_SAY = {
+  food: ["My tummy's rumbling!", "I'm hungry! Have you got a treat?", "Is it snack time yet?"],
+  fun: ["Play with me! Pleeease?", "I'm bored. Let's play!", "Wanna play catch?"],
+  sleep: ["Yaaawn... I'm so sleepy.", "My eyes keep closing...", "I think it's nap time."],
+  clean: ["I'm a bit stinky! Bath time?", "I rolled in mud. Oops!", "Can I have a bubbly bath?"],
+  happy: ["I'm so happy you're here!", "You're the best!", "This is the best day ever!", "Guess what? You're my favourite!"]
+};
 function pet(){
   petState();
   if (!S.pet) return adopt();
-  const b = byL(S.pet);
+  const b = byL(S.pet), N = needsNow();
   const xp = S.petXP[b.l] || 0, lvl = petLevel(xp);
-  const fedToday = S.fedDay === today() ? (S.fedCount||0) : 0;
-  // gentle daily treat, never a penalty for missing days
   let gift = false;
-  if (S.lastGift !== today()){ S.lastGift = today(); S.food += 1; gift = true; save(); }
+  if (S.lastGift !== today()){ S.lastGift = today(); S.food += 1; gift = true; }
+  save();
   render(`${header("My AZoomal")}
     <div class="petcard" style="--c:${col(b)}">
       <h2>${esc(b.name)}</h2>
       <p class="sub" id="lvl">Level ${lvl} · ${LEVELS[lvl-1]} ${b.animal||"AZoomal"}</p>
-      <div class="pet-stage" id="stage">
-        ${ART[b.l] ? `<div class="pet artpet" id="pet"><img src="${ART[b.l]}" alt="${esc(b.name)}"></div>` : `<div class="pet" id="pet"><div class="eyes"><span class="eye"></span><span class="eye"></span></div>
-          <span class="cheek l"></span><span class="cheek r"></span><span class="mouth"></span><span class="belly">${b.l}</span></div>`}
+      <div class="pet3d" id="stage"><div class="petbub" id="bub"></div><div class="petfx" id="fx"></div><div class="petdark" id="dark"></div></div>
+      <div class="needs">${Object.entries(NEEDS).map(([k, [ic, lb]]) => `<div class="need"><span>${ic}</span><div class="nbar"><i id="n_${k}"></i></div><small>${lb}</small></div>`).join("")}</div>
+      <div class="petacts">
+        <button class="btn" id="aFeed">${b.e||"🍎"} Feed</button><button class="btn" id="aPlay">🎾 Play</button>
+        <button class="btn" id="aBath">🛁 Bath</button><button class="btn" id="aBed">🌙 Bed</button>
       </div>
-      <div class="xpbar"><span id="xpfill" style="width:${lvl>=LEVELS.length?100:(xp%PER_LEVEL)/PER_LEVEL*100}%"></span></div>
-      <p class="sub" id="xptext">${lvl>=LEVELS.length ? "Top level reached!" : `${PER_LEVEL - xp%PER_LEVEL} more treats to level ${lvl+1}`}</p>
-      <p class="sub" id="power">${lvl>=POWER_LEVEL ? `⚡ Power unlocked: ${esc(b.power)}` : `⚡ ${esc(b.power)} unlocks at level ${POWER_LEVEL}`}</p>
       <p class="pantry" id="pantry"></p>
-      <div class="row"><button class="btn huge" id="feed">Feed ${b.e}</button></div>
       <p class="feedback" id="fb" aria-live="polite"></p>
+      <div class="xpbar"><span id="xpfill"></span></div>
+      <p class="sub" id="xptext"></p>
+      <p class="sub" id="power"></p>
       <div class="row"><button class="btn ghost" data-go="games">🎮 Earn more food</button></div>
     </div>
     <div class="card"><p class="say">Care days: <span id="days">${S.careDays.length}</span></p>
-      <p class="sub">Feed your AZoomal on different days to win prizes. Miss a day? No problem, ${esc(b.name)} will wait for you.</p>
+      <p class="sub">Look after your AZoomal on different days to win prizes. Miss a day? No problem, ${esc(b.name)} will wait for you.</p>
       <div class="track" id="track"></div>
       <button class="link-btn" id="swap">Adopt a different AZoomal</button>
     </div>`);
-  // wears your chosen outfit
-  { const o = OUTFITS.find(x => x[0] === S.outfit); if (o && o[0] !== "none" && outfitOpen(o[0])) $("pet").insertAdjacentHTML("beforeend", `<span class="pethat">${o[3]}</span>`); }
-  // sleepy at bedtime and at night
-  const hr = new Date().getHours(); let asleep = document.body.classList.contains("night") || hr >= 19 || hr < 7;
-  const setSleep = z => { asleep = z; $("pet").classList.toggle("asleep", z); const zz = $("zzz"); if (z && !zz) $("stage").insertAdjacentHTML("beforeend", `<span class="zzz" id="zzz">Z z z</span>`); if (!z && zz) zz.remove(); };
-  setSleep(asleep);
-  // tap the head for a pat, the tummy for a tickle
-  const sparkle = (x, y) => { for (let k = 0; k < 8; k++){ const sp = document.createElement("span"); sp.className = "petspark"; sp.textContent = rnd(["✨","💖","⭐","💫"]); sp.style.left = x + "px"; sp.style.top = y + "px"; sp.style.setProperty("--dx", (Math.random() - .5)*120 + "px"); sp.style.setProperty("--dy", -40 - Math.random()*80 + "px"); $("stage").appendChild(sp); setTimeout(() => sp.remove(), 900); } };
-  $("pet").addEventListener("pointerdown", e => { const r = $("pet").getBoundingClientRect(), st = $("stage").getBoundingClientRect(), head = (e.clientY - r.top)/r.height < 0.45;
-    if (asleep){ speak(rnd(["Yawn... five more minutes!", "Shh, I'm sleeping!", "Zzz... hmm?"]), null, {beast: b.l}); $("pet").classList.remove("jump"); void $("pet").offsetWidth; $("pet").classList.add("jump"); return; }
-    $("pet").classList.remove("jump"); void $("pet").offsetWidth; $("pet").classList.add("jump"); sparkle(e.clientX - st.left, e.clientY - st.top); SFX.star && SFX.star(); buzz(20);
-    speak(head ? rnd([`Aww, thank you!`, `I love head pats!`, `${nm(b)} is happy!`]) : rnd(["Hee hee hee!", "That tickles!", "Ha ha, stop it!"]), null, {beast: b.l}); });
-  if (asleep) $("fb").textContent = "Shh… your AZoomal is sleeping. Tap to say goodnight.";
+  const stage = $("stage"), bub = $("bub"), fx = $("fx"), ep = EPOCH;
+  let busy = false, asleep = false, mdl = null, sayT = 0;
+  const drawNeeds = () => Object.keys(NEEDS).forEach(k => { const v = Math.round(N[k]), el = $("n_" + k); if (el){ el.style.width = v + "%"; el.style.background = v < 35 ? "#E2553F" : v < 65 ? "#F4B400" : "#43A047"; } });
   const drawPantry = () => { $("pantry").textContent = S.food ? `${b.e} ${S.food} ${b.boost.toLowerCase()} in the pantry` : "The pantry is empty. Play games or trace letters to earn food!"; };
+  const drawXP = () => { const x = S.petXP[b.l] || 0, L = petLevel(x);
+    $("xpfill").style.width = (L >= LEVELS.length ? 100 : (x%PER_LEVEL)/PER_LEVEL*100) + "%";
+    $("xptext").textContent = L >= LEVELS.length ? "Top level reached!" : `${PER_LEVEL - x%PER_LEVEL} more treats to level ${L+1}`;
+    $("lvl").textContent = `Level ${L} · ${LEVELS[L-1]} ${b.animal||"AZoomal"}`;
+    $("power").textContent = L >= POWER_LEVEL ? `⚡ Power unlocked: ${b.power}` : `⚡ ${b.power} unlocks at level ${POWER_LEVEL}`; };
   const drawTrack = () => { $("days").textContent = S.careDays.length;
-    $("track").innerHTML = REWARDS.map(r=>`<div class="step ${S.petRewards[r.days]?"done":""}"><span class="i">${S.petRewards[r.days]?r.icon:"🔒"}</span>${r.days} days<br>${r.label}</div>`).join(""); };
-  drawPantry(); drawTrack();
+    $("track").innerHTML = REWARDS.map(r => `<div class="step ${S.petRewards[r.days]?"done":""}"><span class="i">${S.petRewards[r.days]?r.icon:"🔒"}</span>${r.days} days<br>${r.label}</div>`).join(""); };
+  const careDay = () => { if (!S.careDays.includes(today())){ S.careDays.push(today()); save(); checkRewards(b, drawTrack); } };
+  const bump = (k, n) => { N[k] = Math.max(15, Math.min(100, N[k] + n)); N.t = Date.now(); save(); drawNeeds(); };
+  const say = (t, voice = true) => { bub.textContent = t; bub.classList.add("on"); clearTimeout(sayT); sayT = setTimeout(() => bub.classList.remove("on"), 3200); if (voice) speak(t, null, {beast: b.l}); };
+  const pop = (ch, x, y, cls = "petspark") => { const s = document.createElement("span"); s.className = cls; s.textContent = ch; s.style.left = x + "px"; s.style.top = y + "px";
+    s.style.setProperty("--dx", (Math.random()-.5)*120 + "px"); s.style.setProperty("--dy", -40 - Math.random()*90 + "px"); fx.appendChild(s); setTimeout(() => s.remove(), 1200); };
+  const hearts = (n = 6, ch) => { const r = stage.getBoundingClientRect(); for (let i = 0; i < n; i++) pop(ch || rnd(["💖","✨","⭐","💛"]), r.width*(0.35 + Math.random()*0.3), r.height*(0.3 + Math.random()*0.3)); };
+  const emote = k => { if (mdl && mdl.ready) mdl.emote = {k, t0: performance.now()/1000}; else { const im = stage.querySelector(".pet"); if (im){ im.classList.remove("jump"); void im.offsetWidth; im.classList.add("jump"); } } };
+  const lowest = () => Object.keys(NEEDS).sort((a, c) => N[a] - N[c])[0];
+  const moodLine = () => { const k = lowest(); return N[k] < 50 ? rnd(PET_SAY[k]) : rnd(PET_SAY.happy); };
+  drawNeeds(); drawPantry(); drawXP(); drawTrack();
   $("swap").onclick = adopt;
-  speak(gift ? `${nm(b)} found a treat for you today!` : `Hello! ${nm(b)} is happy to see you.`);
-  if (gift) toast(`${b.name} found a treat! +1 ${b.e}`);
 
-  let count = fedToday;
-  $("feed").onclick = () => {
-    const p = $("pet");
-    if (!S.food){ $("fb").textContent = "No food left. Play a game to earn more!"; speak("The pantry's empty. Let's play a game to earn more food!"); return; }
-    if (count >= DAILY_FEEDS){ $("fb").textContent = `${b.name} is full! Come back tomorrow for more.`; speak(`${nm(b)} is full up! See you tomorrow.`); return; }
+  // ---- the 3D AZoomal (falls back to the painting if 3D isn't available) ----
+  const flat = () => { stage.insertAdjacentHTML("afterbegin", ART[b.l] ? `<div class="pet artpet" id="pet"><img src="${ART[b.l]}" alt="${esc(b.name)}"></div>` : `<div class="pet" id="pet"><span class="belly">${b.l}</span></div>`); };
+  if (!MESHY[b.l]) flat();
+  else loadThree().then(() => gltfLoader()).then(() => {
+    if (ep !== EPOCH || !document.contains(stage)) return;
+    const T3 = THREE, w = stage.clientWidth || 320, h = stage.clientHeight || 300;
+    const R = new T3.WebGLRenderer({antialias: true, alpha: true}); R.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); R.setSize(w, h); stage.insertBefore(R.domElement, stage.firstChild);
+    const sc = new T3.Scene(), hemi = new T3.HemisphereLight(0xffffff, 0x8a7a6a, 0.95), dl = new T3.DirectionalLight(0xffffff, 0.75); dl.position.set(2, 5, 6); sc.add(hemi, dl);
+    const floor = new T3.Mesh(new T3.CircleGeometry(2.2, 48), new T3.MeshLambertMaterial({color: new T3.Color(hexOf(b)).lerp(new T3.Color("#ffffff"), 0.55)})); floor.rotation.x = -Math.PI/2; sc.add(floor);
+    const cam = new T3.PerspectiveCamera(30, w/h, 0.1, 50); cam.position.set(0, 1.7, 8.2); cam.lookAt(0, 1.35, 0);
+    mdl = meshyModel(T3, b.l); sc.add(mdl.group);
+    let treat = null, tt0 = 0;
+    pet.toss = () => { if (treat) sc.remove(treat); treat = PROP_OF[b.e] ? propModel(T3, PROP_OF[b.e], 0.45, {center: true}) : (() => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d"); g.font = "100px serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(b.e || "🍎", 64, 70); const sp = new T3.Sprite(new T3.SpriteMaterial({map: new T3.CanvasTexture(c)})); sp.scale.set(0.5, 0.5, 0.5); return sp; })();
+      sc.add(treat); tt0 = performance.now()/1000; };
+    const t0 = performance.now()/1000;
+    const loop = () => { if (!document.contains(R.domElement)){ try{ R.dispose(); R.forceContextLoss(); }catch(e){} return; }
+      const t = performance.now()/1000;
+      if (treat){ const p = Math.min(1, (t - tt0)/0.7); treat.position.set(0.9*(1-p), 0.6 + 2.2*Math.sin(p*Math.PI)*0.6 + p*1.6, 4*(1-p)); treat.rotation.y = t*6; if (p >= 1){ sc.remove(treat); treat = null; } }
+      mdl.group.rotation.y = asleep ? 0 : Math.sin((t - t0)*0.4)*0.35;
+      mdl.group.rotation.z = asleep ? 0.12 : 0; hemi.intensity = asleep ? 0.35 : 0.95; dl.intensity = asleep ? 0.15 : 0.75;
+      mdl.update(t, 0); R.render(sc, cam); requestAnimationFrame(loop); };
+    loop();
+  }).catch(() => { if (document.contains(stage) && !stage.querySelector(".pet")) flat(); });
+
+  // ---- pats and tickles ----
+  let pats = 0, patT = 0;
+  stage.addEventListener("pointerdown", e => {
+    if (busy) return; const r = stage.getBoundingClientRect(), head = (e.clientY - r.top)/r.height < 0.45;
+    if (asleep){ say(rnd(["Zzz... five more minutes...", "Shh, I'm sleeping!"])); return; }
+    pop(rnd(["💖","✨","⭐"]), e.clientX - r.left, e.clientY - r.top); buzz(15); SFX.star && SFX.star();
+    emote(head ? "wave" : "dance"); say(head ? rnd(["Aww, thank you!", "I love head pats!"]) : rnd(["Hee hee hee!", "That tickles!", "Ha ha, stop it!"]));
+    if (Date.now() - patT > 60000){ pats = 0; patT = Date.now(); } if (pats++ < 5) bump("fun", 3);
+  });
+
+  // ---- feed ----
+  let count = S.fedDay === today() ? (S.fedCount || 0) : 0;
+  $("aFeed").onclick = () => {
+    if (busy || asleep) return asleep && say("Shh... I'm sleeping.", false);
+    if (!S.food){ $("fb").textContent = "No food left. Play a game to earn more!"; return say("The pantry's empty. Let's play a game to earn more food!"); }
+    if (count >= DAILY_FEEDS || N.food >= 98){ $("fb").textContent = `${b.name} is full! Come back later.`; return say("I'm full up! Maybe later."); }
     S.food--; count++; S.fedDay = today(); S.fedCount = count;
-    const before = petLevel(S.petXP[b.l]||0);
-    S.petXP[b.l] = (S.petXP[b.l]||0) + 1;
-    const x = S.petXP[b.l], after = petLevel(x);
-    let newDay = false;
-    if (!S.careDays.includes(today())){ S.careDays.push(today()); newDay = true; }
-    save();
-    // animation
-    const t = document.createElement("span"); t.className = "treat"; t.textContent = b.e || "🍎"; $("stage").appendChild(t);
-    setTimeout(() => { t.remove(); p.classList.add("eating"); setTimeout(()=>p.classList.remove("eating"), 500);
-      const h = document.createElement("span"); h.className = "hearts"; h.textContent = "💛"; $("stage").appendChild(h); setTimeout(()=>h.remove(),1200); }, 650);
-    p.classList.remove("jump"); void p.offsetWidth; p.classList.add(after > before ? "grow" : "jump");
-    $("xpfill").style.width = (after>=LEVELS.length ? 100 : (x%PER_LEVEL)/PER_LEVEL*100) + "%";
-    $("xptext").textContent = after>=LEVELS.length ? "Top level reached!" : `${PER_LEVEL - x%PER_LEVEL} more treats to level ${after+1}`;
-    $("lvl").textContent = `Level ${after} · ${LEVELS[after-1]} ${b.animal||"AZoomal"}`;
-    drawPantry();
-    let msg = `Yum! ${b.name} loves ${b.boost.toLowerCase()}!`, say = `Yum! ${nm(b)} loves ${b.boost}!`;
-    if (after > before){
-      msg = `${b.name} grew to level ${after}!`; say = `Wow! ${nm(b)} grew to level ${after}!`;
-      if (after === POWER_LEVEL){ msg += ` ${b.power} unlocked!`; say += ` ${b.power} unlocked!`; $("power").textContent = `⚡ Power unlocked: ${b.power}`; }
-      award(3);
-    }
-    $("fb").textContent = msg; speak(say);
-    if (newDay) checkRewards(b, drawTrack);
+    const before = petLevel(S.petXP[b.l] || 0); S.petXP[b.l] = (S.petXP[b.l] || 0) + 1; const after = petLevel(S.petXP[b.l]);
+    if (pet.toss) pet.toss(); bump("food", 22); save(); drawPantry(); drawXP();
+    later(() => { emote(after > before ? "win" : "special"); hearts(5, b.e); }, 650);
+    let msg = `Yum! ${b.name} loves ${b.boost.toLowerCase()}!`, line = `Yum! I love ${b.boost.toLowerCase()}!`;
+    if (after > before){ msg = `${b.name} grew to level ${after}!`; line = `Wow! I grew to level ${after}!`; if (after === POWER_LEVEL){ msg += ` ${b.power} unlocked!`; line += ` ${b.power} unlocked!`; } award(3); }
+    $("fb").textContent = msg; later(() => say(line), 700); careDay();
   };
+
+  // ---- play: catch the falling boosts ----
+  $("aPlay").onclick = () => {
+    if (busy) return; if (asleep) return say("Shh... I'm sleeping.", false);
+    if (N.sleep < 25) return say("I'm too tired to play. Can I go to bed?");
+    busy = true; let caught = 0, made = 0; const r = stage.getBoundingClientRect(), end = Date.now() + 9000;
+    say("Catch the treats! Tap them!"); $("fb").textContent = "Tap the falling treats!";
+    const drop = () => { if (Date.now() > end || !document.contains(stage)) return finish(); made++;
+      const s = document.createElement("button"); s.className = "petdrop"; s.textContent = rnd([b.e || "⭐", "⭐", b.e || "🍎"]); s.style.left = (10 + Math.random()*78) + "%"; fx.appendChild(s);
+      s.onpointerdown = e => { e.stopPropagation(); if (s.dataset.hit) return; s.dataset.hit = 1; caught++; s.classList.add("hit"); SFX.star && SFX.star(); buzz(10); emote(caught % 3 ? "wave" : "dance"); setTimeout(() => s.remove(), 250); };
+      setTimeout(() => s.remove(), 2600); setTimeout(drop, 650); };
+    const finish = () => { if (!busy) return; busy = false; bump("fun", 18 + caught*3); bump("sleep", -8);
+      let won = ""; if (caught >= 6 && (S.playFood || {})[today()] !== 3){ S.playFood = {[today()]: ((S.playFood || {})[today()] || 0) + 1}; S.food++; save(); drawPantry(); won = ` +1 ${b.e}`; }
+      $("fb").textContent = `You caught ${caught}!${won}`; emote("party"); say(caught >= 6 ? "Wow, you're amazing at this!" : "That was fun! Again?"); careDay(); };
+    drop();
+  };
+
+  // ---- bath: scrub the bubbles away ----
+  $("aBath").onclick = () => {
+    if (busy) return; if (asleep) return say("Shh... I'm sleeping.", false);
+    busy = true; const r = stage.getBoundingClientRect(); let left = 14;
+    for (let i = 0; i < 14; i++){ const s = document.createElement("span"); s.className = "petsuds"; s.textContent = "🫧"; s.style.left = (22 + Math.random()*56) + "%"; s.style.top = (18 + Math.random()*62) + "%"; s.style.fontSize = (1.6 + Math.random()*1.4) + "rem"; fx.appendChild(s); }
+    say("Splish splash! Scrub scrub scrub!"); $("fb").textContent = "Rub your finger over the bubbles to scrub!";
+    const scrub = e => { const p = e.touches ? e.touches[0] : e; fx.querySelectorAll(".petsuds:not(.gone)").forEach(s => { const q = s.getBoundingClientRect(); if (Math.hypot(p.clientX - (q.left + q.width/2), p.clientY - (q.top + q.height/2)) < 38){ s.classList.add("gone"); setTimeout(() => s.remove(), 300); left--; buzz(6); } });
+      bump("clean", 0); $("n_clean").style.width = Math.round(N.clean + (100 - N.clean)*(1 - left/14)) + "%";
+      if (left <= 0) done(); };
+    const done = () => { stage.removeEventListener("pointermove", scrub); stage.removeEventListener("touchmove", scrub); if (!busy) return; busy = false; N.clean = 100; bump("fun", 10); hearts(10, "✨"); emote("dance"); $("fb").textContent = "Squeaky clean!"; say("Squeaky clean! I smell like flowers!"); careDay(); };
+    stage.addEventListener("pointermove", scrub); stage.addEventListener("touchmove", scrub, {passive: true});
+  };
+
+  // ---- bed: lights off, lullaby, energy refills ----
+  const sleep = on => { asleep = on; $("dark").classList.toggle("on", on); $("aBed").textContent = on ? "☀️ Wake up" : "🌙 Bed";
+    stage.querySelectorAll(".zzz").forEach(z => z.remove()); if (on) stage.insertAdjacentHTML("beforeend", `<span class="zzz">Z z z</span>`); };
+  let nap = null;
+  $("aBed").onclick = () => {
+    if (busy) return;
+    if (asleep){ clearInterval(nap); sleep(false); emote("wave"); say(N.sleep > 90 ? "Good morning! I feel brilliant!" : "Yawn... morning already?"); return; }
+    sleep(true); say(rnd(["Night night. Sweet dreams!", "Can you sing me a lullaby? Goodnight!", "Snuggle time. Goodnight!"]));
+    nap = setInterval(() => { if (!document.contains(stage)){ clearInterval(nap); return; } bump("sleep", 6); if (N.sleep >= 100){ clearInterval(nap); careDay(); } }, 1000);
+  };
+  const hr = new Date().getHours(); if (document.body.classList.contains("night") || hr >= 19 || hr < 7) sleep(true);
+
+  // ---- hello ----
+  later(() => { if (ep !== EPOCH) return; if (gift){ toast(`${b.name} found a treat! +1 ${b.e}`); say(`I found a treat for you today!`); } else say(asleep ? "Zzz... oh, hello! I'm sleepy." : `Hello! ${moodLine()}`); }, 900);
+  const chat = setInterval(() => { if (!document.contains(stage)){ clearInterval(chat); return; } if (!busy && !asleep && Math.random() < 0.5) say(moodLine(), false); }, 15000);
 }
 
 function checkRewards(b, redraw){
@@ -2591,7 +2690,7 @@ function adopt(){
   render(`${header("Adopt an AZoomal")}
     <div class="card"><p class="say">Which AZoomal will you look after?</p>
       <p class="sub">Feed them by playing games and tracing letters. They grow as you learn!</p>
-      <div class="pick">${choices.map(b=>`<button class="block" style="--c:${col(b)}" data-l="${b.l}">${b.l}<small>${esc(b.name)}</small></button>`).join("")}</div>
+      <div class="pick adoptpick">${choices.map(b=>`<button class="block" style="--c:${col(b)}" data-l="${b.l}">${b.l}<small>${esc(b.name)}</small></button>`).join("")}</div>
       ${S.unlocked?"":`<p class="note">Unlock the full alphabet to adopt any AZoomal.</p>`}</div>`);
   speak("Which AZoomal will you look after?");
   app.querySelectorAll(".pick .block").forEach(el => el.onclick = () => {
