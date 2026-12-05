@@ -189,9 +189,14 @@ tr.me td{background:rgba(58,134,255,.12)}
 .petdrop.hit{animation:none;transform:scale(1.6);opacity:0;transition:.25s}
 @keyframes petfall{to{top:110%}}
 .petsuds{position:absolute;transition:.3s;pointer-events:none}.petsuds.gone{transform:scale(1.8);opacity:0}
-.petmore{display:grid;grid-template-columns:repeat(4,1fr);gap:.4rem;margin:.2rem 0 .4rem}
+.petmore{display:grid;grid-template-columns:repeat(5,1fr);gap:.4rem;margin:.2rem 0 .4rem}
 .petmore button{display:flex;flex-direction:column;align-items:center;font:inherit;font-size:1.5rem;padding:.35rem 0;border-radius:14px;border:0;background:rgba(0,0,0,.06);color:inherit;cursor:pointer}
-.petmore small{font-size:.7rem;font-weight:700}
+.petmore small{font-size:.62rem;font-weight:700}
+.walkpick{position:absolute;left:0;right:0;bottom:.6rem;display:flex;justify-content:center;gap:.6rem;z-index:6}
+.walkpick button{font-size:2.6rem;width:4.6rem;height:4.6rem;border-radius:50%;border:4px solid #fff;background:rgba(255,255,255,.85);box-shadow:0 4px 0 rgba(0,0,0,.15);cursor:pointer}
+.walkpick button.no{animation:shake .4s}.walkpick button.yes{background:#c8f7c5;transform:scale(1.15)}
+.walkq{position:absolute;left:.7rem;top:.7rem;z-index:6;background:#fff;border-radius:16px;padding:.2rem .9rem;font-weight:800;font-size:2.4rem;box-shadow:0 3px 0 rgba(0,0,0,.12)}
+@keyframes shake{0%,100%{transform:translateX(0)}25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 .petflash{position:absolute;inset:0;background:#fff;z-index:9;animation:petflash .45s ease-out forwards;pointer-events:none}@keyframes petflash{from{opacity:1}to{opacity:0}}
 .petacts .wide2{grid-column:1/-1}
 .deco{margin:.4rem 0 .8rem;text-align:center}
@@ -2552,7 +2557,7 @@ function pet(){
         <button class="btn" id="aBath">🛁 Bath</button><button class="btn" id="aBed">🌙 Bed</button>
         <button class="btn ghost wide2" id="aDeco">🏠 Decorate ${esc(b.home || "my room")}</button>
       </div>
-      <div class="petmore"><button id="aWear">🎩<small>Dress up</small></button><button id="aTrick">⭐<small>Tricks</small></button><button id="aFriend">👋<small>Friend</small></button><button id="aPhoto">📸<small>Photo</small></button></div>
+      <div class="petmore"><button id="aWear">🎩<small>Dress up</small></button><button id="aTrick">⭐<small>Tricks</small></button><button id="aFriend">👋<small>Friend</small></button><button id="aPhoto">📸<small>Photo</small></button><button id="aWalk">🌳<small>Walkies</small></button></div>
       <div class="deco" id="deco" hidden></div>
       <p class="pantry" id="pantry"></p>
       <p class="feedback" id="fb" aria-live="polite"></p>
@@ -2635,6 +2640,17 @@ function pet(){
     let friend = null;
     pet.visit = L => { if (friend) return; friend = meshyModel(T3, L); friend.group.scale.setScalar(0.85); friend.group.position.set(2.0, 0, 0.6); friend.group.rotation.y = -0.6; sc.add(friend.group); };
     pet.friend = () => friend;
+    // walkies: an outdoor path that scrolls past while they walk
+    const indoor = [floor, wall, skirt, sign, roomG]; sc.children.filter(o => o.isMesh && o.geometry && o.geometry.parameters && o.geometry.parameters.width === 0.02).forEach(o => indoor.push(o));
+    const outG = new T3.Group(); outG.visible = false; sc.add(outG);
+    const grass = new T3.Mesh(new T3.PlaneGeometry(40, 20), new T3.MeshLambertMaterial({color: 0x86c96a})); grass.rotation.x = -Math.PI/2; grass.position.z = 2; outG.add(grass);
+    const path = new T3.Mesh(new T3.PlaneGeometry(40, 1.4), new T3.MeshLambertMaterial({color: 0xe7cf9c})); path.rotation.x = -Math.PI/2; path.position.set(0, 0.01, 0.3); outG.add(path);
+    const skyM = new T3.Mesh(new T3.PlaneGeometry(40, 14), new T3.MeshBasicMaterial({color: 0xa9dcf7})); skyM.position.set(0, 5, -6); outG.add(skyM);
+    const hills = new T3.Mesh(new T3.CircleGeometry(9, 40, 0, Math.PI), new T3.MeshLambertMaterial({color: 0x9fd585})); hills.position.set(-4, 0, -5.9); outG.add(hills);
+    const scen = []; ["oak", "pine", "bush", "oak", "mushroom", "bush", "pine", "tulip"].forEach((n, i) => { const big = n === "oak" || n === "pine"; const g = propModel(T3, n, big ? 2.6 : n === "bush" ? 0.9 : 0.5, {byHeight: true}); g.position.set(-9 + i*2.4, 0, big ? -2.6 - (i % 2)*0.8 : n === "bush" ? -1.4 : 2.4); outG.add(g); scen.push(g); });
+    let walking = false;
+    pet.walk = on => { walking = on; outG.visible = on; indoor.forEach(o => o.visible = !on); if (friend) friend.group.visible = !on; sc.background = null; };
+    pet.walking = () => walking;
     const cam = new T3.PerspectiveCamera(34, w/h, 0.1, 50); cam.position.set(0, 2.3, 10.2); cam.lookAt(0, 1.75, 0);
     mdl = meshyModel(T3, b.l); sc.add(mdl.group);
     let treat = null, tt0 = 0;
@@ -2644,12 +2660,13 @@ function pet(){
     const loop = () => { if (!document.contains(R.domElement)){ try{ R.dispose(); R.forceContextLoss(); }catch(e){} return; }
       const t = performance.now()/1000;
       if (treat){ const p = Math.min(1, (t - tt0)/0.7); treat.position.set(0.9*(1-p), 0.6 + 2.2*Math.sin(p*Math.PI)*0.6 + p*1.6, 4*(1-p)); treat.rotation.y = t*6; if (p >= 1){ sc.remove(treat); treat = null; } }
-      mdl.group.rotation.y = asleep ? 0 : Math.sin((t - t0)*0.4)*0.35;
+      if (!walking) mdl.group.rotation.y = asleep ? 0 : Math.sin((t - t0)*0.4)*0.35;
       mdl.group.rotation.z = asleep ? 0.12 : 0; hemi.intensity = asleep ? 0.3 : 0.75; dl.intensity = asleep ? 0.12 : 0.55;
       pets.forEach((g, i) => { g.position.y = Math.abs(Math.sin(t*3 + i))*0.08; g.rotation.y = Math.sin(t*0.7)*1.2; });
       if (mdl.ready && !hat && (S.petOutfit || "none") !== "none" && !pet.worn){ pet.worn = 1; pet.wear(); }
       if (friend) friend.update(t, 0);
-      mdl.update(t, 0); R.render(sc, cam); requestAnimationFrame(loop); };
+      if (walking){ scen.forEach(g => { g.position.x -= 0.03; if (g.position.x < -10) g.position.x += 19.2; }); mdl.group.rotation.y = Math.PI/2; }
+      mdl.update(t, walking && !mdl.emote ? 1 : 0); R.render(sc, cam); requestAnimationFrame(loop); };
     pet.worn = 0; loop();
     if (friend == null) mdl.group.position.x = 0;
   }).catch(() => { if (document.contains(stage) && !stage.querySelector(".pet")) flat(); });
@@ -2753,6 +2770,33 @@ function pet(){
     if (navigator.canShare && navigator.canShare({files: [file]})){ try { await navigator.share({files: [file], title: b.name}); return; } catch (e) { if (e.name === "AbortError") return; } }
     const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = file.name; a.click(); toast("Photo saved!"); };
   const flashT = () => { const f = document.createElement("div"); f.className = "petflash"; stage.appendChild(f); setTimeout(() => f.remove(), 450); SFX.star && SFX.star(); emote("win"); };
+
+  // ---- walkies: a phonics treasure hunt outside ----
+  const FINDS = {A:[["🍎","apple"],["🐜","ant"]],B:[["⚽","ball"],["🐝","bee"],["🍌","banana"]],C:[["🐱","cat"],["🎂","cake"]],D:[["🐶","dog"],["🦆","duck"]],E:[["🥚","egg"],["🐘","elephant"]],F:[["🐟","fish"],["🐸","frog"]],G:[["🐐","goat"],["🍇","grapes"]],H:[["🎩","hat"],["🐴","horse"]],I:[["🧊","ice"],["🦎","iguana"]],J:[["🍮","jelly"],["🧃","juice"]],K:[["🪁","kite"],["🔑","key"]],L:[["🍋","lemon"],["🍃","leaf"]],M:[["🌙","moon"],["🐭","mouse"]],N:[["🪺","nest"],["👃","nose"]],O:[["🍊","orange"],["🦉","owl"]],P:[["🐷","pig"],["🍕","pizza"]],Q:[["👸","queen"]],R:[["🐰","rabbit"],["🌈","rainbow"]],S:[["☀️","sun"],["🧦","sock"]],T:[["🌳","tree"],["🐯","tiger"]],U:[["☂️","umbrella"]],V:[["🚐","van"],["🎻","violin"]],W:[["🐳","whale"],["⌚","watch"]],Y:[["🪀","yo-yo"]],Z:[["🦓","zebra"]]};
+  $("aWalk").onclick = () => {
+    if (busy) return; if (asleep) return say("It's too dark for walkies. Let's go tomorrow!", false);
+    if (!pet.walk) return say("Walkies needs the 3D world. Try again in a moment!");
+    if (N.sleep < 25) return say("I'm too tired for a walk. Can I have a nap first?");
+    busy = true; pet.walk(true); $("deco").hidden = true; let round = 0, got = 0;
+    say("Walkies! Let's go on a treasure hunt!"); $("fb").textContent = "Help find the treasure!";
+    const ask = () => {
+      fx.querySelectorAll(".walkpick,.walkq").forEach(e => e.remove());
+      if (round >= 5) return home();
+      round++; const keys = Object.keys(FINDS), L = round === 1 && FINDS[b.l] ? b.l : rnd(keys), right = rnd(FINDS[L]);
+      const wrong = shuffle(keys.filter(k => k !== L)).slice(0, 2).map(k => rnd(FINDS[k])), opts = shuffle([right, ...wrong]);
+      fx.insertAdjacentHTML("beforeend", `<div class="walkq">${L}${L.toLowerCase()}</div><div class="walkpick">${opts.map(o => `<button data-w="${o[1]}" aria-label="${o[1]}">${o[0]}</button>`).join("")}</div>`);
+      later(() => speak(`Can you find something that starts with ${L}?`, null, {beast: b.l}), 300);
+      fx.querySelectorAll(".walkpick button").forEach(el => el.onclick = e => { e.stopPropagation();
+        if (el.dataset.w === right[1]){ if (fx.dataset.lock) return; fx.dataset.lock = 1; el.classList.add("yes"); got++; SFX.star && SFX.star(); buzz(20); emote("win"); hearts(6, right[0]);
+          speak(`Yes! ${right[1]} starts with ${L}!`, null, {beast: b.l}); later(() => { delete fx.dataset.lock; ask(); }, 2300); }
+        else { el.classList.remove("no"); void el.offsetWidth; el.classList.add("no"); buzz([20, 30, 20]); const w = el.dataset.w; speak(`That's ${w}. ${w} starts with ${w[0].toUpperCase()}. Try again!`, null, {beast: b.l}); } });
+    };
+    const home = () => { fx.querySelectorAll(".walkpick,.walkq").forEach(e => e.remove()); pet.walk(false); busy = false;
+      bump("fun", 20); bump("sleep", -10); let won = "";
+      const wf = S.walkFood || {}; if (got >= 4 && (wf[today()] || 0) < 3){ S.walkFood = {[today()]: (wf[today()] || 0) + 1}; S.food += 2; save(); drawPantry(); won = ` +2 ${b.e}`; }
+      $("fb").textContent = `Treasure found: ${got} of 5!${won}`; emote("party"); say(got >= 4 ? "Best walk ever! You're a letter genius!" : "That was a lovely walk. Thank you!"); careDay(); };
+    later(ask, 1800);
+  };
 
   // ---- decorate their room ----
   const drawDeco = () => { const own = S.roomOwn || {}, on = Object.assign({window: true}, S.roomOn || {});
@@ -4644,7 +4688,8 @@ function resultBeast(won){
       if (mdl.ready && !fired && t > 0.3){ fired = true; mdl.emote = {k: won ? "win" : "lose", t0: t}; if (won) later(() => { mdl.emote = {k: "party", t0: (performance.now() - t0)/1000}; }, 3200); }
       if (mdl.ready && !hat && (S.petOutfit || "none") !== "none" && !pet.worn){ pet.worn = 1; pet.wear(); }
       if (friend) friend.update(t, 0);
-      mdl.update(t, 0); R.render(sc, cam); requestAnimationFrame(loop); };
+      if (walking){ scen.forEach(g => { g.position.x -= 0.03; if (g.position.x < -10) g.position.x += 19.2; }); mdl.group.rotation.y = Math.PI/2; }
+      mdl.update(t, walking && !mdl.emote ? 1 : 0); R.render(sc, cam); requestAnimationFrame(loop); };
     pet.worn = 0; loop();
     if (friend == null) mdl.group.position.x = 0;
   }).catch(() => {});
