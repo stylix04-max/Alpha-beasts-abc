@@ -14,7 +14,6 @@ jobs:
           python-version: '3.12'
       - run: |
           pip install -q faster-whisper numpy
-          ffmpeg -v error -y -i xmas/song.mp3 -ac 1 -ar 16000 -f s16le xmas/song.raw
           python3 - <<'P'
           import json
           from faster_whisper import WhisperModel
