@@ -1,0 +1,21 @@
+name: xmas-tts
+on:
+  push:
+    branches: [xmas-tts]
+permissions:
+  contents: write
+jobs:
+  go:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cd xmas
+          while IFS=$'\t' read -r k v t; do
+            u="https://abc.azoomals.co.uk/api/tts?t=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$t")&v=$v&r=2"
+            curl -sfL -o "$k.mp3" "$u" || echo "fail $k"
+            ls -la "$k.mp3" || true
+          done < lines.tsv
+          cd ..
+          git config user.name bot; git config user.email bot@x
+          git add xmas/*.mp3; git commit -m "tts [skip ci]" || true; git push
