@@ -10,12 +10,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          cd xmas
-          while IFS=$'\t' read -r k v t; do
-            u="https://abc.azoomals.co.uk/api/tts?t=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' "$t")&v=$v&r=2"
-            curl -sfL -o "$k.mp3" "$u" || echo "fail $k"
-            ls -la "$k.mp3" || true
-          done < lines.tsv
-          cd ..
+          pip install -q faster-whisper
+          python3 - <<'P'
+          import json
+          from faster_whisper import WhisperModel
+          m=WhisperModel("small.en",compute_type="int8")
+          segs,_=m.transcribe("xmas/song.mp3",word_timestamps=True,vad_filter=False,initial_prompt="AZoomals Christmas, from A to Zed. Queen Quilla, Apex, Clyde, Dusky, Hendrix, Percy, Otto, Twinkle Toes, Easy E, Zachary, AZooPals, New Rainbow Land.")
+          out=[]
+          for s in segs:
+              out.append({"s":s.start,"e":s.end,"t":s.text,"w":[[w.start,w.end,w.word] for w in (s.words or [])]})
+          json.dump(out,open("xmas/words.json","w"),indent=1)
+          P
           git config user.name bot; git config user.email bot@x
-          git add xmas/*.mp3; git commit -m "tts [skip ci]" || true; git push
+          git add xmas/words.json; git commit -m "words [skip ci]" || true; git push
