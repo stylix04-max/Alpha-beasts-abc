@@ -1105,7 +1105,7 @@ function home(){
       ${S.team ? `<span class="hero-team" style="--c:${tcol(S.team)}">${TEAMNAME[S.team]}</span>` : ""}</div>
       ${ART[hero.l] ? `<button class="hero-pic" id="heropic" aria-label="Say hello to ${hero.name}"><img src="${ART[hero.l]}" alt=""></button>` : ""}</div>
     ${(!S.onb && !(S.name && S.team && S.pet)) ? setupCard() : todayCard()}
-    <div class="big3">${[["games","🎮","Games","--mobster","J"],["letters","🔤","Letters","--vowels","Q"],["books3d","📚","Books","--place","O"]].map(b => `<button class="tile bigt bigd" style="--c:var(${b[3]})" data-go="${b[0]}"><span class="bdh"><img src="${ART_HEAD[b[4]]}" alt=""></span><b><span aria-hidden="true">${b[1]}</span> ${b[2]}</b></button>`).join("")}</div>
+    <div class="big3">${[["games","🎮","Games","--mobster","J"],["letters","🔤","Letters","--vowels","A"],["books3d","📚","Books","--place","P"]].map(b => `<button class="tile bigt bigd" style="--c:var(${b[3]})" data-go="${b[0]}"><span class="bdh"><img src="${ART_HEAD[b[4]]}" alt=""></span><b><span aria-hidden="true">${b[1]}</span> ${b[2]}</b></button>`).join("")}</div>
     <div class="hub" style="margin-top:.9rem">${huntTile()}${petTile()}</div>
     ${sec("🌟", "More fun", ["meet", "bedtime"])}
     ${sec("🎨", "Make", ["draw", "colour"])}
