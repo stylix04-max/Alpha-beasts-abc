@@ -502,13 +502,12 @@ body.huntfs .top{visibility:hidden}
 .tile.arty:not(.bigt):not(.wide) .ic{font-size:1.5rem}
 .tile.wide.arty{padding-right:34%;min-height:6.4rem}
 .tile.wide.arty .tart{height:135%;bottom:-30px;max-width:38%}
-.tile.bigt.arty{justify-content:flex-end;min-height:10rem;padding-bottom:.7rem}
-.tile.bigt.arty .tart{left:50%;right:auto;transform:translateX(-50%);bottom:auto;top:6px;height:76%;max-width:none;object-position:top center}
-.tile.bigt.arty:active .tart{transform:translateX(-50%) scale(1.06)}
-.tile.bigt.arty .ic{position:absolute;top:.4rem;left:.45rem;font-size:1.3rem}
-.tile.bigt.arty b{background:#fff;color:var(--c);text-shadow:none;border-radius:999px;padding:.25rem .85rem;font-family:"Lilita One",system-ui,sans-serif;font-weight:400;font-size:1.3rem;letter-spacing:.02em;box-shadow:0 3px 0 rgba(0,0,0,.28);border:2px solid rgba(0,0,0,.08)}
-@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .tile.bigt.arty b{color:#1D2B4F}}
-:root[data-theme="dark"] .tile.bigt.arty b{color:#1D2B4F}
+.tile.bigd{background:radial-gradient(circle at 50% 32%,rgba(255,255,255,.32),rgba(255,255,255,0) 62%),var(--c);justify-content:center;gap:.5rem;min-height:9.6rem;padding:.9rem .3rem .8rem}
+.bigd .bdh{width:min(78px,21vw);height:min(78px,21vw);border-radius:50%;background:#fff;border:4px solid #fff;box-shadow:0 4px 0 rgba(0,0,0,.2);overflow:hidden;display:block;transition:transform .2s}
+.bigd .bdh img{width:100%;height:100%;object-fit:cover;display:block}
+.bigd:active .bdh{transform:scale(1.08) rotate(-4deg)}
+.tile.bigd b{font-size:1.1rem;white-space:nowrap;text-shadow:0 2px 0 rgba(0,0,0,.28)}
+.tile.bigd b span{font-size:.95em}
 .hero{position:relative;display:flex;align-items:flex-end;gap:.4rem;background:linear-gradient(160deg,#FFF6D8,#FFE2B8);border-radius:24px;padding:1rem 0 0 1rem;margin:.2rem 0 1rem;box-shadow:0 5px 0 rgba(0,0,0,.12);overflow:hidden;min-height:9.5rem}
 .hero::before{content:"";position:absolute;right:-2rem;top:-2rem;width:9rem;height:9rem;border-radius:50%;background:radial-gradient(#FFF,rgba(255,255,255,0))}
 .hero-txt{flex:1;min-width:0;padding-bottom:1rem;position:relative;z-index:1}
@@ -1106,7 +1105,7 @@ function home(){
       ${S.team ? `<span class="hero-team" style="--c:${tcol(S.team)}">${TEAMNAME[S.team]}</span>` : ""}</div>
       ${ART[hero.l] ? `<button class="hero-pic" id="heropic" aria-label="Say hello to ${hero.name}"><img src="${ART[hero.l]}" alt=""></button>` : ""}</div>
     ${(!S.onb && !(S.name && S.team && S.pet)) ? setupCard() : todayCard()}
-    <div class="big3">${[["games","🎮","Games","--mobster","J"],["letters","🔤","Letters","--vowels","Q"],["books3d","📚","Books","--place","O"]].map(b => `<button class="tile bigt arty" style="--c:var(${b[3]})" data-go="${b[0]}"><img class="tart" src="${ART[b[4]]}" alt=""><span class="ic" aria-hidden="true">${b[1]}</span><b>${b[2]}</b></button>`).join("")}</div>
+    <div class="big3">${[["games","🎮","Games","--mobster","J"],["letters","🔤","Letters","--vowels","Q"],["books3d","📚","Books","--place","O"]].map(b => `<button class="tile bigt bigd" style="--c:var(${b[3]})" data-go="${b[0]}"><span class="bdh"><img src="${ART_HEAD[b[4]]}" alt=""></span><b><span aria-hidden="true">${b[1]}</span> ${b[2]}</b></button>`).join("")}</div>
     <div class="hub" style="margin-top:.9rem">${huntTile()}${petTile()}</div>
     ${sec("🌟", "More fun", ["meet", "bedtime"])}
     ${sec("🎨", "Make", ["draw", "colour"])}
