@@ -10,8 +10,10 @@ module.exports = async (req, res) => {
   if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { res.statusCode = 400; return res.end("Please enter a valid email address."); }
   if (!blob || !process.env.BLOB_READ_WRITE_TOKEN) { res.statusCode = 503; return res.end("Storage not set up."); }
   const entry = { when: new Date().toISOString(), name: String(b.name || "").trim().slice(0, 100), email, interested_in: String(b.interested_in || "").slice(0, 200) };
+  const golden = entry.interested_in === "golden";
+  if (golden) { entry.child = String(b.child || "").trim().slice(0, 40); entry.message = String(b.message || "").trim().slice(0, 600); }
   await blob.put("signups/" + entry.when.replace(/[:.]/g, "-") + ".json", JSON.stringify(entry), { access: "public", contentType: "application/json", addRandomSuffix: true });
-  try { await welcome(entry); } catch (e) { /* the sign-up is saved even if the email fails */ }
+  try { await (golden ? goldenAlert(entry) : welcome(entry)); } catch (e) { /* the sign-up is saved even if the email fails */ }
   return done(res, wantsHtml);
 };
 function done(res, html){
@@ -56,4 +58,14 @@ You're getting this because you joined the launch list at azoomals.co.uk. Don't 
     headers: { Authorization: "Bearer " + key, "Content-Type": "application/json", "Idempotency-Key": "welcome-" + entry.email.toLowerCase() },
     body: JSON.stringify(msg) });
   if (!r.ok) console.error("Welcome email failed:", r.status, await r.text());
+}
+
+// Golden Pazooport waiting list: no welcome email; instead the owner gets an alert (set OWNER_EMAIL in Vercel).
+async function goldenAlert(e){
+  const key = process.env.RESEND_API_KEY, from = process.env.RESEND_FROM, to = process.env.OWNER_EMAIL;
+  if (!key || !from || !to) return;
+  const x = v => String(v || "").replace(/[<>&"]/g, "");
+  await fetch("https://api.resend.com/emails", { method: "POST", headers: { Authorization: "Bearer " + key, "Content-Type": "application/json" },
+    body: JSON.stringify({ from, to, reply_to: e.email, subject: "✨ Golden Pazooport enquiry: " + x(e.name),
+      html: `<p><b>New Golden Pazooport waiting-list enquiry</b></p><p>Name: ${x(e.name)}<br>Email: ${x(e.email)}<br>Child: ${x(e.child)}<br>Message: ${x(e.message)}</p><p>Just reply to this email to answer them.</p>` }) });
 }

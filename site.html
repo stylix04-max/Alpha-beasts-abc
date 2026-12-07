@@ -420,6 +420,22 @@
   .join-box .sec-title { color: #fff; margin-top: 4px; }
   .join-box .notify-sub { color: #D8D0BD; }
   .join-form { max-width: 560px; }
+  #golden { background: linear-gradient(160deg,#1E2A44,#0F1628); color: #FFF7E0; border-radius: 28px; padding: 34px 22px; margin: 40px auto; max-width: 900px; text-align: center; box-shadow: 0 0 0 3px #D4A63A inset; }
+  #golden .sec-eyebrow { color: #E8C468; }
+  #golden h2 { color: #F5CF5C; }
+  #golden .notify-sub { color: #FFF7E0; }
+  #golden .honey { position: absolute; left: -9999px; }
+  .gp-book { width: 120px; height: 160px; margin: 6px auto 18px; border-radius: 10px; background: linear-gradient(135deg,#F7DA7A,#C9932B 55%,#F2CF6A); box-shadow: 0 10px 30px rgba(245,207,92,.35); display: flex; flex-direction: column; align-items: center; justify-content: center; color: #4A3608; font-weight: 800; letter-spacing: 2px; font-size: .8rem; }
+  .gp-book span { font-size: 2.6rem; }
+  .gp-list { list-style: none; padding: 0; margin: 18px auto; max-width: 560px; text-align: left; }
+  .gp-list li { padding: 8px 0 8px 34px; position: relative; border-bottom: 1px solid rgba(245,207,92,.2); }
+  .gp-list li::before { content: "✦"; position: absolute; left: 6px; color: #F5CF5C; }
+  .gp-price { font-size: 1.6rem; font-weight: 800; color: #F5CF5C; margin: 14px 0 4px; }
+  .gp-small { opacity: .8; font-size: .92rem; max-width: 560px; margin: 0 auto 16px; }
+  #gpForm { display: flex; flex-direction: column; gap: 10px; max-width: 420px; margin: 0 auto; }
+  #gpForm input, #gpForm textarea { padding: 13px 16px; border-radius: 14px; border: 0; font: inherit; font-size: 1rem; }
+  #gpForm button { background: linear-gradient(135deg,#F7DA7A,#C9932B); color: #2A1E04; border: 0; border-radius: 999px; padding: 14px; font-weight: 800; font-size: 1rem; cursor: pointer; }
+  #gpThanks { display: none; font-size: 1.1rem; }
   .join-form input[type=text], .join-form input[type=email] { flex: 1 1 220px; padding: 13px 16px; border-radius: 999px; border: 0; font-size: 1rem; font-family: inherit; }
   .join-form .honey { display: none; }
   .join-err { color: #FFB4A8; font-size: .9rem; margin: 8px 0 0; }
@@ -519,7 +535,7 @@
   </div>
 </nav>
 
-<nav class="jump" aria-label="Jump to a section"><a href="#books"><span aria-hidden="true">📚</span>Books</a><a href="#gallery"><span aria-hidden="true">🦁</span>Meet the AZoomals</a><a href="#cards"><span aria-hidden="true">🃏</span>Trading cards</a><a href="#merch"><span aria-hidden="true">👕</span>AZooMerch</a><a href="#gifts"><span aria-hidden="true">🎁</span>Personalised gifts</a><a href="#videos"><span aria-hidden="true">🎬</span>Videos</a><a href="https://abc.azoomals.co.uk" target="_blank" rel="noopener"><span aria-hidden="true">🎮</span>Free app</a><a href="#join"><span aria-hidden="true">📮</span>Become an AZooPal</a></nav>
+<nav class="jump" aria-label="Jump to a section"><a href="#books"><span aria-hidden="true">📚</span>Books</a><a href="#gallery"><span aria-hidden="true">🦁</span>Meet the AZoomals</a><a href="#cards"><span aria-hidden="true">🃏</span>Trading cards</a><a href="#merch"><span aria-hidden="true">👕</span>AZooMerch</a><a href="#golden"><span aria-hidden="true">✨</span>Golden Pazooport</a><a href="#gifts"><span aria-hidden="true">🎁</span>Personalised gifts</a><a href="#videos"><span aria-hidden="true">🎬</span>Videos</a><a href="https://abc.azoomals.co.uk" target="_blank" rel="noopener"><span aria-hidden="true">🎮</span>Free app</a><a href="#join"><span aria-hidden="true">📮</span>Become an AZooPal</a></nav>
 <header class="hero" id="top">
   <div class="hero-grid">
     <div class="hero-copy">
@@ -712,6 +728,36 @@ sw.forEach(b=>b.addEventListener('click',()=>{const c=b.dataset.c;sw.forEach(x=>
 hero.src=`/media/merch-hoodie-${c}.webp`;document.querySelectorAll('.merch-grid img[data-m]').forEach(i=>i.src=`/media/merch-${i.dataset.m}-${c}.webp`);}));
 // preload so switching is instant
 setTimeout(()=>sw.forEach(b=>{new Image().src=`/media/merch-hoodie-${b.dataset.c}.webp`}),3000);})();
+</script>
+<section id="golden">
+  <p class="sec-eyebrow mono">Ultra-limited &middot; by application</p>
+  <h2 class="sec-title display">The Golden Pazooport</h2>
+  <div class="gp-book" aria-hidden="true"><span>🛂</span>GOLDEN<br>PAZOOPORT</div>
+  <p class="notify-sub">The ultimate AZoomals gift: your child becomes part of the series for ever.</p>
+  <ul class="gp-list">
+    <li>Your child turned into their own AZoomal, hand-painted by Louise, the series illustrator</li>
+    <li>A named part in a real AZoomals book, arriving in New Rainbow Land with the rest of the cast</li>
+    <li>Their own Golden Pazooport, stamped with Queen Quilla&rsquo;s Golden Stamp</li>
+    <li>A signed first copy of the book they appear in</li>
+  </ul>
+  <p class="gp-price">&pound;5,000</p>
+  <p class="gp-small">Only a handful of places in each book. When a book is full, you&rsquo;re offered a place in the next one. Join the waiting list: no payment now, and we&rsquo;ll be in touch personally.</p>
+  <form id="gpForm">
+    <p class="honey"><label>Leave this empty: <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+    <input type="text" name="name" placeholder="Your name" required autocomplete="name" aria-label="Your name">
+    <input type="email" name="email" placeholder="you@example.com" required autocomplete="email" aria-label="Email address">
+    <input type="text" name="child" placeholder="Your child&rsquo;s first name" maxlength="40" aria-label="Child's first name">
+    <textarea name="message" rows="3" maxlength="600" placeholder="Anything we should know? (optional)" aria-label="Message"></textarea>
+    <button type="submit">✨ Join the waiting list</button>
+  </form>
+  <p id="gpThanks">✨ You&rsquo;re on the Golden Pazooport list. We&rsquo;ll be in touch personally, very soon.</p>
+</section>
+<script>
+(()=>{const f=document.getElementById('gpForm');if(!f)return;f.addEventListener('submit',async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;b.textContent='Sending…';
+const d=new URLSearchParams(new FormData(f));d.set('interested_in','golden');
+try{const r=await fetch('/api/join',{method:'POST',headers:{'Content-Type':'application/x-www-form-urlencoded','Accept':'application/json'},body:d});
+if(!r.ok)throw new Error(await r.text());f.style.display='none';document.getElementById('gpThanks').style.display='block';}
+catch(err){b.disabled=false;b.textContent='✨ Join the waiting list';alert(err.message||'Sorry, that didn\'t send. Please try again.');}});})();
 </script>
 <section id="standings" hidden>
   <p class="sec-eyebrow mono">Season 1</p>
