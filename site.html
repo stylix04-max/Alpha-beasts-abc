@@ -658,6 +658,7 @@
         <button type="button" class="cta cta-main" id="wantColour">I&rsquo;d like one</button></div>
     </div>
     <div id="notifyDefault">
+      <p class="notify-sub"><b>📮 Free gift:</b> join and get a printable letter from Apex Alligator, addressed to your child, with a mission and a stamp to cut out.</p>
       <p class="notify-sub">AZooPals hear first about launch days and early-bird offers. Join free, and tick what you'd like from the shop so we know what to make first. Only AZoomals news; leave any time.</p>
       <!-- Sign-ups are saved by /api/join; see them at /api/signups?pin=YOUR-PIN -->
       <form class="notify-form join-form" id="joinForm" name="launch-list" method="POST" action="/api/join">
@@ -678,7 +679,9 @@
         <button type="submit" class="mono">Become an AZooPal</button>
       </form>
     </div>
-    <p class="notify-sub" id="notifyThanks" style="display:none;">You're an AZooPal now! Yip-yip-AWOOOOO! We'll email you the moment there's news from New Rainbow Land. 🎉</p>
+    <div id="notifyThanks" style="display:none;"><p class="notify-sub">You're an AZooPal now! Yip-yip-AWOOOOO! We'll email you the moment there's news from New Rainbow Land. 🎉</p>
+      <a class="cta cta-main" href="/azoomail/apex-letter.pdf" target="_blank" rel="noopener">📮 Download your free letter from Apex</a>
+      <p class="notify-sub" style="font-size:.9rem">Print it, pop it in an envelope and let your little one open their first AZooMail!</p></div>
   </div>
 </section>
 

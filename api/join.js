@@ -31,6 +31,8 @@ async function welcome(entry){
   <p style="font-size:16px;line-height:1.5">I am Queen Quilla, ruler of New Rainbow Land, and your name is now on my royal launch list. Security Shark has stamped your Pazooport himself.</p>
   <p style="font-size:16px;line-height:1.5">You'll be the very first to hear when the AZoomals books, trading cards and shop open their gates. Until then, the AZoomals are waiting to play:</p>
   <p style="text-align:center;margin:26px 0"><a href="https://abc.azoomals.co.uk" style="background:#2db59b;color:#fff;text-decoration:none;font-weight:bold;padding:14px 26px;border-radius:999px;display:inline-block">Play the free AZoomals ABC app</a></p>
+  <p style="font-size:16px;line-height:1.5">And here's your free gift: your very first AZooMail, a letter from Apex Alligator, with a mission and a stamp to cut out. Print it, pop it in an envelope and let your little one open it!</p>
+  <p style="text-align:center;margin:20px 0"><a href="https://azoomals.co.uk/azoomail/apex-letter.pdf" style="background:#B8860B;color:#fff;text-decoration:none;font-weight:bold;padding:14px 26px;border-radius:999px;display:inline-block">📮 Download Apex's letter</a></p>
   <p style="font-size:16px;line-height:1.5">Let the AZoomal Games begin!<br><b>Queen Quilla</b> 👑</p>
   <p style="font-size:12px;color:#8a7f6a;margin-top:28px">You're getting this because you joined the launch list at azoomals.co.uk. Don't want these emails? Just reply and say so.</p></div>`;
   const text = `Welcome, welcome, ${hi}!
@@ -38,6 +40,8 @@ async function welcome(entry){
 I am Queen Quilla, ruler of New Rainbow Land, and your name is now on my royal launch list. Security Shark has stamped your Pazooport himself.
 
 You'll be the very first to hear when the AZoomals books, trading cards and shop open their gates. Until then, play the free AZoomals ABC app: https://abc.azoomals.co.uk
+
+Your free gift, a letter from Apex Alligator to print: https://azoomals.co.uk/azoomail/apex-letter.pdf
 
 Let the AZoomal Games begin!
 Queen Quilla
