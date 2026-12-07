@@ -366,6 +366,15 @@
   .merch-swatches span { display:flex; align-items:center; gap:7px; font-size:.9rem; font-weight:700; color:var(--muted); }
   .merch-swatches span::before { content:""; width:22px; height:22px; border-radius:50%; background:var(--s); border:2px solid rgba(0,0,0,.15); }
   .merch-price { text-align:center; font-weight:800; margin:12px 0 0; }
+  .merch-sub { text-align:center; margin:28px 0 10px; font-size:1.3rem; }
+  .merch-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; max-width:860px; margin:0 auto; }
+  .merch-grid figure { margin:0; background:#E8EEF6; border-radius:18px; overflow:hidden; text-align:center; }
+  .merch-grid img { width:100%; height:auto; display:block; }
+  .merch-grid figcaption { padding:8px 8px 12px; display:flex; flex-direction:column; }
+  .merch-grid figcaption span { color:var(--muted); font-weight:700; }
+  .merch-grid small { font-weight:600; color:#2E7D45; }
+  .merch-comfy { max-width:700px; margin:16px auto 0; text-align:center; color:var(--muted); }
+  @media (max-width:600px){ .merch-grid { grid-template-columns:1fr 1fr; } }
   .gift-row { display:grid; grid-template-columns:1fr 1fr; gap:12px; max-width:1000px; margin:14px auto 0; }
   .gift-row a { background:#fff; border:2px solid var(--line); border-radius:18px; padding:14px 16px; text-decoration:none; color:var(--ink); display:flex; flex-direction:column; gap:2px; }
   .gift-row a span { color:var(--muted); font-size:.85rem; }
@@ -673,7 +682,10 @@
   <div class="merch-swatches" aria-label="Colours">
     <span style="--s:#18181C">Black</span><span style="--s:#1F2E52">Navy</span><span style="--s:#96989E">Grey marl</span><span style="--s:#ECE2CE">Oatmeal</span><span style="--s:#F4AAC3">Pink</span><span style="--s:#A0CDF0">Light blue</span>
   </div>
-  <p class="merch-price">£34.99 &middot; pick any letter A to Z</p>
+  <p class="merch-price">Pick any letter A to Z &middot; kids 3&ndash;13 and adult sizes</p>
+  <h3 class="merch-sub">The launch range</h3>
+  <div class="merch-grid"><figure><img src="/media/merch-hoodieback.webp" alt="AZoomal Wear Hoodie" loading="lazy" width="480" height="442"><figcaption><b>Hoodie</b><span>£34.99</span></figcaption></figure><figure><img src="/media/merch-tee.webp" alt="AZoomal Wear Tee" loading="lazy" width="480" height="442"><figcaption><b>Tee</b><span>£19.99</span></figcaption></figure><figure><img src="/media/merch-joggers.webp" alt="AZoomal Wear Joggers" loading="lazy" width="480" height="442"><figcaption><b>Joggers</b><span>£27.99</span></figcaption></figure><figure><img src="/media/merch-set.webp" alt="AZoomal Wear Tracksuit set" loading="lazy" width="480" height="442"><figcaption><b>Tracksuit set</b><span>£54.99 <small>save £8</small></span></figcaption></figure><figure><img src="/media/merch-cap.webp" alt="AZoomal Wear Cap" loading="lazy" width="480" height="442"><figcaption><b>Cap</b><span>£17.99</span></figcaption></figure></div>
+  <p class="merch-comfy"><b>Soft and comfy, made to last:</b> brushed organic cotton fleece, prints you can&rsquo;t feel, stretchy cuffs and no scratchy labels.</p>
   <div class="more-row"><a class="cta cta-main" href="#join" data-want="merch">Get notified when it drops</a></div>
 </section>
 <section id="standings" hidden>
