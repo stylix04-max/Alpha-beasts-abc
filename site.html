@@ -423,6 +423,9 @@
   #golden { background: linear-gradient(160deg,#1E2A44,#0F1628); color: #FFF7E0; border-radius: 28px; padding: 34px 22px; margin: 40px auto; max-width: 900px; text-align: center; box-shadow: 0 0 0 3px #D4A63A inset; }
   #golden .sec-eyebrow { color: #E8C468; }
   #golden h2 { color: #F5CF5C; }
+  .box-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; max-width:860px; margin:14px auto; }
+  .box-grid div { background:#fff; border-radius:18px; padding:14px 10px; box-shadow:0 4px 0 var(--line); text-align:center; }
+  .box-grid span { font-size:2rem; display:block; } .box-grid b { display:block; margin:4px 0 2px; } .box-grid small { color:var(--muted); font-size:.85rem; }
   .am-list { color: inherit; }
   #golden .notify-sub { color: #FFF7E0; }
   #golden .honey { position: absolute; left: -9999px; }
@@ -560,7 +563,7 @@
 </header>
 
 <section id="azoomail">
-  <p class="sec-eyebrow mono">New &middot; by post every month</p>
+  <p class="sec-eyebrow mono">The AZooPal box &middot; by post every month</p>
   <h2 class="sec-title display">Monthly AZooMail</h2>
   <p class="notify-sub">A real letter for your child from a different AZoomal every week, all the way from A to Z. Each one has their name on it, a hands-on mission, and a stamp for their Pazooport. Together, the 26 letters tell a mystery: who stole Queen Quilla&rsquo;s Golden Stamp?</p>
   <img class="merch-img" src="/media/azoomail-letters.webp" alt="Three AZooMail letters, from Apex Alligator, Clyde Cowboy Cheetah and Queen Quilla" loading="lazy" width="1201" height="919">
@@ -570,7 +573,16 @@
     <li>A mission every week to do at home, away from screens</li>
     <li>Also in the app, where each AZoomal reads their letter out loud</li>
   </ul>
-  <p class="merch-price">Included in the monthly AZooPal box &middot; &pound;12.99 a month &middot; opens with Book 1</p>
+  <h3 class="merch-sub">📦 What&rsquo;s in the AZooPal box every month</h3>
+  <div class="box-grid">
+    <div><span>📮</span><b>4 AZooMail letters</b><small>One to open each week</small></div>
+    <div><span>🃏</span><b>5 mystery trading cards</b><small>Who will you get?</small></div>
+    <div><span>⭐</span><b>A bag of mystery stickers</b><small>For books, bags and bedroom doors</small></div>
+    <div><span>🖼️</span><b>A poster</b><small>That month&rsquo;s star AZoomal</small></div>
+    <div><span>🧩</span><b>A puzzle book</b><small>Mazes, word searches and more</small></div>
+    <div><span>🎁</span><b>A monthly surprise</b><small>Like a calendar in January, or a card in their birthday month</small></div>
+  </div>
+  <p class="merch-price">&pound;12.99 a month, posted to your door &middot; cancel any time &middot; opens with Book 1</p>
   <div class="more-row"><a class="cta cta-alt" href="/azoomail/apex-letter.pdf" target="_blank" rel="noopener">📮 Try a free letter from Apex</a><a class="cta cta-main" href="#join" data-want="monthly">Tell me when it opens</a></div>
 </section>
 <span id="gifts"></span><a class="name-promo" href="/name">
