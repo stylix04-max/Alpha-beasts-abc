@@ -363,8 +363,9 @@
   @media (max-width:600px){ .name-promo { flex-direction:column; text-align:center; margin:22px 16px 0; } .name-promo img { width:60%; } }
   .merch-img { display:block; width:100%; max-width:860px; height:auto; margin:18px auto 0; border-radius:24px; }
   .merch-swatches { display:flex; flex-wrap:wrap; justify-content:center; gap:10px 16px; margin:16px auto 0; max-width:860px; }
-  .merch-swatches span { display:flex; align-items:center; gap:7px; font-size:.9rem; font-weight:700; color:var(--muted); }
-  .merch-swatches span::before { content:""; width:22px; height:22px; border-radius:50%; background:var(--s); border:2px solid rgba(0,0,0,.15); }
+  .merch-swatches button { display:flex; align-items:center; gap:7px; font:inherit; font-size:.9rem; font-weight:700; color:var(--muted); background:none; border:2px solid transparent; border-radius:999px; padding:4px 10px 4px 4px; cursor:pointer; }
+  .merch-swatches button::before { content:""; width:26px; height:26px; border-radius:50%; background:var(--s); border:2px solid rgba(0,0,0,.15); }
+  .merch-swatches button.on { border-color:var(--ink); color:var(--ink); }
   .merch-price { text-align:center; font-weight:800; margin:12px 0 0; }
   .merch-sub { text-align:center; margin:28px 0 10px; font-size:1.3rem; }
   .merch-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:14px; max-width:860px; margin:0 auto; }
@@ -678,16 +679,21 @@
   <p class="sec-eyebrow mono">Coming summer 2027</p>
   <h2 class="sec-title display">AZooMerch</h2>
   <p class="notify-sub">The first <b>AZoomal Wear</b> hoodie: <b>EST &rsquo;27</b> on the front, and your own initial on the back in our retro rainbow, with <b>A Z O O M A L S</b> underneath. Made for kids and grown-ups.</p>
-  <img class="merch-img" src="/media/merch-hoodie.webp" alt="AZoomal Wear hoodie: EST &rsquo;27 on the front, a retro rainbow initial and AZOOMALS on the back" loading="lazy" width="1100" height="635">
-  <div class="merch-swatches" aria-label="Colours">
-    <span style="--s:#18181C">Black</span><span style="--s:#1F2E52">Navy</span><span style="--s:#96989E">Grey marl</span><span style="--s:#ECE2CE">Oatmeal</span><span style="--s:#F4AAC3">Pink</span><span style="--s:#A0CDF0">Light blue</span>
-  </div>
+  <img class="merch-img" src="/media/merch-hoodie-black.webp" id="merchHero" alt="AZoomal Wear hoodie: EST &rsquo;27 on the front, a retro rainbow initial and AZOOMALS on the back" loading="lazy" width="1100" height="635">
+  <div class="merch-swatches" role="radiogroup" aria-label="Colours"><button type="button" role="radio" aria-checked="true" data-c="black" style="--s:#18181C" class=on>Black</button><button type="button" role="radio" aria-checked="false" data-c="navy" style="--s:#1F2E52">Navy</button><button type="button" role="radio" aria-checked="false" data-c="grey" style="--s:#96989E">Grey marl</button><button type="button" role="radio" aria-checked="false" data-c="oatmeal" style="--s:#ECE2CE">Oatmeal</button><button type="button" role="radio" aria-checked="false" data-c="pink" style="--s:#F4AAC3">Pink</button><button type="button" role="radio" aria-checked="false" data-c="lightblue" style="--s:#A0CDF0">Light blue</button></div>
   <p class="merch-price">Pick any letter A to Z &middot; kids 3&ndash;13 and adult sizes</p>
   <h3 class="merch-sub">The launch range</h3>
-  <div class="merch-grid"><figure><img src="/media/merch-hoodieback.webp" alt="AZoomal Wear Hoodie" loading="lazy" width="480" height="442"><figcaption><b>Hoodie</b><span>£34.99</span></figcaption></figure><figure><img src="/media/merch-tee.webp" alt="AZoomal Wear Tee" loading="lazy" width="480" height="442"><figcaption><b>Tee</b><span>£19.99</span></figcaption></figure><figure><img src="/media/merch-joggers.webp" alt="AZoomal Wear Joggers" loading="lazy" width="480" height="442"><figcaption><b>Joggers</b><span>£27.99</span></figcaption></figure><figure><img src="/media/merch-set.webp" alt="AZoomal Wear Tracksuit set" loading="lazy" width="480" height="442"><figcaption><b>Tracksuit set</b><span>£54.99 <small>save £8</small></span></figcaption></figure><figure><img src="/media/merch-cap.webp" alt="AZoomal Wear Cap" loading="lazy" width="480" height="442"><figcaption><b>Cap</b><span>£17.99</span></figcaption></figure></div>
+  <div class="merch-grid"><figure><img src="/media/merch-hoodieback-black.webp" data-m="hoodieback" alt="AZoomal Wear Hoodie" loading="lazy" width="480" height="442"><figcaption><b>Hoodie</b><span>£34.99</span></figcaption></figure><figure><img src="/media/merch-tee-black.webp" data-m="tee" alt="AZoomal Wear Tee" loading="lazy" width="480" height="442"><figcaption><b>Tee</b><span>£19.99</span></figcaption></figure><figure><img src="/media/merch-joggers-black.webp" data-m="joggers" alt="AZoomal Wear Joggers" loading="lazy" width="480" height="442"><figcaption><b>Joggers</b><span>£27.99</span></figcaption></figure><figure><img src="/media/merch-set-black.webp" data-m="set" alt="AZoomal Wear Tracksuit set" loading="lazy" width="480" height="442"><figcaption><b>Tracksuit set</b><span>£54.99 <small>save £8</small></span></figcaption></figure><figure><img src="/media/merch-cap-black.webp" data-m="cap" alt="AZoomal Wear Cap" loading="lazy" width="480" height="442"><figcaption><b>Cap</b><span>£17.99</span></figcaption></figure></div>
   <p class="merch-comfy"><b>Soft and comfy, made to last:</b> brushed organic cotton fleece, prints you can&rsquo;t feel, stretchy cuffs and no scratchy labels.</p>
   <div class="more-row"><a class="cta cta-main" href="#join" data-want="merch">Get notified when it drops</a></div>
 </section>
+<script>
+(()=>{const sw=document.querySelectorAll('.merch-swatches [data-c]');const hero=document.getElementById('merchHero');
+sw.forEach(b=>b.addEventListener('click',()=>{const c=b.dataset.c;sw.forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-checked',on)});
+hero.src=`/media/merch-hoodie-${c}.webp`;document.querySelectorAll('.merch-grid img[data-m]').forEach(i=>i.src=`/media/merch-${i.dataset.m}-${c}.webp`);}));
+// preload so switching is instant
+setTimeout(()=>sw.forEach(b=>{new Image().src=`/media/merch-hoodie-${b.dataset.c}.webp`}),3000);})();
+</script>
 <section id="standings" hidden>
   <p class="sec-eyebrow mono">Season 1</p>
   <h2 class="sec-title display">Team standings</h2>
