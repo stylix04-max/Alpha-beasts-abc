@@ -376,6 +376,7 @@
   .merch-grid small { font-weight:600; color:#2E7D45; }
   .merch-comfy { max-width:700px; margin:16px auto 0; text-align:center; color:var(--muted); }
   @media (max-width:600px){ .merch-grid { grid-template-columns:1fr 1fr; } }
+  .tv-title { text-align:center; margin:28px 0 6px; font-size:1.3rem; }
   .jump { display:flex; flex-wrap:wrap; justify-content:center; gap:7px; padding:14px 12px 4px; max-width:1000px; margin:0 auto; scrollbar-width:none; -webkit-overflow-scrolling:touch; scroll-snap-type:x proximity; }
   .jump::-webkit-scrollbar { display:none; }
   .jump a { flex:none; display:flex; align-items:center; gap:6px; background:#fff; border:2px solid var(--line); border-radius:999px; padding:7px 12px; font-weight:800; font-size:.85rem; color:var(--ink); text-decoration:none; scroll-snap-align:start; box-shadow:0 3px 0 rgba(0,0,0,.06); }
@@ -490,7 +491,7 @@
 
 <nav class="top">
   <div class="wrap">
-    <a class="brand display" href="#top">A<span>Z</span>oomals<sup style="font-size:.45em;vertical-align:super;margin-left:.15em">™</sup></a>
+    <a class="brand display" href="#top" onclick="window.scrollTo({top:0,behavior:'smooth'});history.replaceState(null,'',location.pathname);return false;">A<span>Z</span>oomals<sup style="font-size:.45em;vertical-align:super;margin-left:.15em">™</sup></a>
     <div class="navlinks">
       <a href="#books">Books</a>
       <a href="#gallery">AZoomals</a>
@@ -617,6 +618,7 @@
     <figure class="vid"><video controls playsinline preload="none" poster="/clips/K.jpg" src="/clips/K.mp4" aria-label="Kingston Kangaroo says their catchphrase"></video><figcaption>Kingston Kangaroo</figcaption></figure>
     <figure class="vid"><video controls playsinline preload="none" poster="/clips/L.jpg" src="/clips/L.mp4" aria-label="Lucky Lobster says their catchphrase"></video><figcaption>Lucky Lobster</figcaption></figure>
     <figure class="vid"><video controls playsinline preload="none" poster="/clips/M.jpg" src="/clips/M.mp4" aria-label="Magic Monkey says their catchphrase"></video><figcaption>Magic Monkey</figcaption></figure>
+    <figure class="vid"><video controls playsinline preload="none" poster="/tv/ad-news.jpg" src="/tv/ad-news.mp4" aria-label="AZN News: the Queen's chicken is missing"></video><figcaption>N is for News 📺</figcaption></figure>
     <figure class="vid"><video controls playsinline preload="none" poster="/clips/O.jpg" src="/clips/O.mp4" aria-label="Otto Octopus says their catchphrase"></video><figcaption>Otto Octopus</figcaption></figure>
     <figure class="vid"><video controls playsinline preload="none" poster="/clips/P.jpg" src="/clips/P.mp4" aria-label="Percy Penguin says their catchphrase"></video><figcaption>Percy Penguin</figcaption></figure>
     <figure class="vid"><video controls playsinline preload="none" poster="/clips/Q.jpg" src="/clips/Q.mp4" aria-label="Queen Quilla says their catchphrase"></video><figcaption>Queen Quilla</figcaption></figure>
@@ -629,6 +631,13 @@
     <figure class="vid"><video controls playsinline preload="none" poster="/clips/X.jpg" src="/clips/X.mp4" aria-label="Xander says their catchphrase"></video><figcaption>Xander</figcaption></figure>
     <figure class="vid"><video controls playsinline preload="none" poster="/clips/Y.jpg" src="/clips/Y.mp4" aria-label="Yareli says their catchphrase"></video><figcaption>Yareli</figcaption></figure>
     <figure class="vid"><video controls playsinline preload="none" poster="/clips/Z.jpg" src="/clips/Z.mp4" aria-label="Zachary Zebra says their catchphrase"></video><figcaption>Zachary Zebra</figcaption></figure>
+  </div>
+  <h3 class="tv-title">📺 AZoomals TV</h3>
+  <div class="vid-row">
+    <figure class="vid"><video controls playsinline preload="none" poster="/tv/xmas-song.jpg" src="/tv/xmas-song.mp4" aria-label="The AZoomals Christmas song"></video><figcaption>🎄 The AZoomals Christmas song</figcaption></figure>
+    <figure class="vid"><video controls playsinline preload="none" poster="/tv/ad-noir.jpg" src="/tv/ad-noir.mp4" aria-label="The case of the missing A"></video><figcaption>🕵️ The case of the missing A</figcaption></figure>
+    <figure class="vid"><video controls playsinline preload="none" poster="/tv/ad-goviral.jpg" src="/tv/ad-goviral.mp4" aria-label="The AZoomals try to go viral"></video><figcaption>📱 Going viral</figcaption></figure>
+    <figure class="vid"><video controls playsinline preload="none" poster="/tv/ad-infomercial.jpg" src="/tv/ad-infomercial.mp4" aria-label="AZoomals infomercial"></video><figcaption>📞 But wait, there's more!</figcaption></figure>
   </div>
 </section>
 
