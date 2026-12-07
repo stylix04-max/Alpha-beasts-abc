@@ -425,7 +425,10 @@
   #golden h2 { color: #F5CF5C; }
   .box-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); gap:12px; max-width:860px; margin:14px auto; }
   .box-grid div { background:#fff; border-radius:18px; padding:14px 10px; box-shadow:0 4px 0 var(--line); text-align:center; }
+  .box-grid div:last-child:nth-child(odd) { grid-column:1/-1; }
   .box-grid span { font-size:2rem; display:block; } .box-grid b { display:block; margin:4px 0 2px; } .box-grid small { color:var(--muted); font-size:.85rem; }
+  .stampbook { display:flex; gap:14px; align-items:center; max-width:860px; margin:6px auto 14px; background:#fff; border:3px solid #D4A63A; border-radius:18px; padding:14px 16px; text-align:left; }
+  .stampbook span { font-size:2.4rem; } .stampbook b { display:block; } .stampbook small { color:var(--muted); }
   .am-list { color: inherit; }
   #golden .notify-sub { color: #FFF7E0; }
   #golden .honey { position: absolute; left: -9999px; }
@@ -579,9 +582,11 @@
     <div><span>🃏</span><b>5 mystery trading cards</b><small>Who will you get?</small></div>
     <div><span>⭐</span><b>A bag of mystery stickers</b><small>For books, bags and bedroom doors</small></div>
     <div><span>🖼️</span><b>A poster</b><small>That month&rsquo;s star AZoomal</small></div>
-    <div><span>🧩</span><b>A puzzle book</b><small>Mazes, word searches and more</small></div>
+    <div><span>🧩</span><b>A puzzle or colouring book</b><small>Mazes, word searches and pages to colour</small></div>
+    <div><span>🛂</span><b>A monthly stamp collection</b><small>New AZoomal stamps for their stamp book</small></div>
     <div><span>🎁</span><b>A monthly surprise</b><small>Like a calendar in January, or a card in their birthday month</small></div>
   </div>
+  <div class="stampbook"><span>📘</span><div><b>The Premium AZooPal Stamp Book &middot; &pound;9.99</b><small>Sold separately. A hard-backed book with a page for every AZoomal, A to Z, to stick each month&rsquo;s stamps in.</small></div></div>
   <p class="merch-price">&pound;12.99 a month, posted to your door &middot; cancel any time &middot; opens with Book 1</p>
   <div class="more-row"><a class="cta cta-alt" href="/azoomail/apex-letter.pdf" target="_blank" rel="noopener">📮 Try a free letter from Apex</a><a class="cta cta-main" href="#join" data-want="monthly">Tell me when it opens</a></div>
 </section>
