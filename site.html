@@ -429,6 +429,12 @@
   .box-grid span { font-size:2rem; display:block; } .box-grid b { display:block; margin:4px 0 2px; } .box-grid small { color:var(--muted); font-size:.85rem; }
   .stampbook { display:flex; gap:14px; align-items:center; max-width:860px; margin:6px auto 14px; background:#fff; border:3px solid #D4A63A; border-radius:18px; padding:14px 16px; text-align:left; }
   .stampbook span { font-size:2.4rem; } .stampbook b { display:block; } .stampbook small { color:var(--muted); }
+  .pp-form { display:flex; flex-direction:column; gap:10px; max-width:440px; margin:10px auto 18px; text-align:left; }
+  .pp-form input[type=text], .pp-form input[type=email], .pp-form input[type=number], .pp-form select { padding:13px 16px; border-radius:14px; border:2px solid var(--line); font:inherit; font-size:1rem; background:#fff; }
+  .pp-kind { display:flex; gap:10px; } .pp-kind label { flex:1; background:#fff; border:2px solid var(--line); border-radius:14px; padding:10px; text-align:center; font-weight:700; cursor:pointer; }
+  .pp-kind input { margin-right:6px; } .pp-file { background:#fff; border:2px dashed var(--line); border-radius:14px; padding:14px; text-align:center; font-weight:700; cursor:pointer; }
+  .pp-file input { display:block; margin:8px auto 0; font-size:.85rem; } .pp-consent { font-size:.85rem; color:var(--muted); display:flex; gap:8px; align-items:flex-start; }
+  .pp-form .honey { position:absolute; left:-9999px; } .pp-thanks { text-align:center; font-weight:700; font-size:1.05rem; } .am-small { margin-top:4px; }
   .am-list { color: inherit; }
   #golden .notify-sub { color: #FFF7E0; }
   #golden .honey { position: absolute; left: -9999px; }
@@ -585,11 +591,31 @@
     <div><span>⭐</span><b>A pack of mystery stickers</b><small>5 stickers, and maybe a rare one</small></div>
     <div><span>🖍️</span><b>A fold-out A3 poster</b><small>The host AZoomal, ready to colour in</small></div>
     <div><span>🧩</span><b>A puzzle or colouring book</b><small>Word searches, mazes and challenges</small></div>
+    <div><span>🕊️</span><b>A Seagull Post envelope</b><small>To post a letter or drawing back to the AZoomals</small></div>
     <div><span>🎁</span><b>A monthly surprise</b><small>Like a calendar in January, or a card in their birthday month</small></div>
   </div>
   <img class="merch-img" src="/media/azoopal-box-open.webp" alt="The January box opened: Juice welcomes you inside the lid" loading="lazy" width="1179" height="1048">
   <img class="merch-img" src="/media/azoopal-box-january.webp?v=2" alt="Everything in the January box, hosted by Juice Jackal" loading="lazy" width="1179" height="1474">
   <div class="stampbook"><span>📘</span><div><b>The Premium AZooPal Stamp Book &middot; &pound;9.99</b><small>Sold separately. A hard-backed book with a page for every AZoomal, A to Z, to stick each month&rsquo;s stamps in.</small></div></div>
+  <h3 class="merch-sub">✉️ Penpals with the AZoomals</h3>
+  <div class="box-grid pp-grid">
+    <div><span>✉️</span><b>Write to an AZoomal</b><small>Your child writes to any AZoomal, and the reply arrives in their next box</small></div>
+    <div><span>🎨</span><b>Monthly art challenge</b><small>A new scene to draw every month. Our favourite wins a prize: their drawing printed as their own trading card</small></div>
+  </div>
+  <p class="gp-small am-small">Post it in the Seagull Post envelope from your box, or send a photo here. Letters by the 15th get a reply in the next box.</p>
+  <form id="ppForm" class="pp-form">
+    <p class="honey"><label>Leave this empty: <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+    <div class="pp-kind"><label><input type="radio" name="kind" value="letter" checked> ✉️ A letter</label><label><input type="radio" name="kind" value="art"> 🎨 Art challenge</label></div>
+    <input type="text" name="child" placeholder="Child&rsquo;s first name" maxlength="40" required aria-label="Child's first name">
+    <input type="number" name="age" placeholder="Age" min="2" max="14" aria-label="Child's age">
+    <select name="to" aria-label="Which AZoomal is it to?"><option value="">Who&rsquo;s it to? (any AZoomal)</option></select>
+    <input type="text" name="name" placeholder="Your name (grown-up)" maxlength="80" aria-label="Your name">
+    <input type="email" name="email" placeholder="Your email" required aria-label="Your email">
+    <label class="pp-file">📷 Add a photo of the letter or drawing<input type="file" name="photo" accept="image/*" required></label>
+    <label class="pp-consent"><input type="checkbox" name="consent" required> I&rsquo;m their parent or carer, and I&rsquo;m happy for AZoomals to read this and reply. Art challenge winners are shown by first name and age only.</label>
+    <button type="submit" class="cta cta-main">Send to New Rainbow Land</button>
+  </form>
+  <p id="ppThanks" class="pp-thanks" hidden>✉️ Whoosh! A seagull is flying it to New Rainbow Land. Look out for the reply in your next box.</p>
   <p class="merch-price">&pound;12.99 a month, posted to your door &middot; cancel any time &middot; opens with Book 1</p>
   <div class="more-row"><a class="cta cta-alt" href="/azoomail/apex-letter.pdf" target="_blank" rel="noopener">📮 Try a free letter from Apex</a><a class="cta cta-main" href="#join" data-want="monthly">Tell me when it opens</a></div>
 </section>
@@ -745,6 +771,19 @@
   <div class="more-row"><button class="cta cta-alt" id="cardsMore">Show all cards</button><a class="cta cta-main" href="#join" data-want="cards">Collect them: get notified</a></div>
 </section>
 
+<script>
+(()=>{const f=document.getElementById('ppForm');if(!f)return;
+const N={A:'Apex Alligator',B:'Bonnie Brash Badger',C:'Clyde Cowboy Cheetah',D:'Dusky Dragon',E:'Easy E Elephant',F:'Frisk Fox',G:'Gotti Giraffe',H:'Hendrix Hill Horse',I:'Indy Iguana',J:'Juice Jackal',K:'Kingston Kangaroo',L:'Lucky Lobster',M:'Magic Monkey',O:'Otto Octopus',P:'Percy Penguin',Q:'Queen Quilla',R:'Referee Rhino',S:'Security Shark',T:'Twinkle Toes Tiger',U:'Umbrellabird',V:'Vance Viper',W:'Wilber Wolf',X:'Xander',Y:'Yareli',Z:'Zachary Zebra'};
+const sel=f.querySelector('select');for(const k in N){const o=document.createElement('option');o.value=N[k];o.textContent=N[k];sel.appendChild(o);}
+f.querySelectorAll('input[name=kind]').forEach(r=>r.onchange=()=>{sel.style.display=f.kind.value==='art'?'none':'';});
+const shrink=file=>new Promise((ok,no)=>{const img=new Image();img.onload=()=>{const k=Math.min(1,1800/Math.max(img.width,img.height));const c=document.createElement('canvas');c.width=Math.round(img.width*k);c.height=Math.round(img.height*k);c.getContext('2d').drawImage(img,0,0,c.width,c.height);ok(c.toDataURL('image/jpeg',0.82));};img.onerror=()=>no(new Error('Sorry, that photo couldn\'t be read. Please try another.'));img.src=URL.createObjectURL(file);});
+f.addEventListener('submit',async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;b.textContent='Sending…';
+try{const file=f.photo.files[0];if(!file)throw new Error('Please add a photo.');
+const body={kind:f.kind.value,child:f.child.value,age:f.age.value,to:f.kind.value==='art'?'':sel.value,name:f.name.value,email:f.email.value,consent:f.consent.checked,'bot-field':f['bot-field'].value,photo:await shrink(file)};
+const r=await fetch('/api/penpal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
+if(!r.ok)throw new Error(await r.text());f.hidden=true;document.getElementById('ppThanks').hidden=false;}
+catch(err){b.disabled=false;b.textContent='Send to New Rainbow Land';alert(err.message||'Sorry, that didn\'t send.');}});})();
+</script>
 <section id="merch">
   <p class="sec-eyebrow mono">Coming summer 2027</p>
   <h2 class="sec-title display">AZooMerch</h2>
