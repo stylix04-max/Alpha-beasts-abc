@@ -435,6 +435,7 @@
   .pp-kind input { margin-right:6px; } .pp-file { background:#fff; border:2px dashed var(--line); border-radius:14px; padding:14px; text-align:center; font-weight:700; cursor:pointer; }
   .pp-file input { display:block; margin:8px auto 0; font-size:.85rem; } .pp-consent { font-size:.85rem; color:var(--muted); display:flex; gap:8px; align-items:flex-start; }
   .pp-form .honey { position:absolute; left:-9999px; } .pp-thanks { text-align:center; font-weight:700; font-size:1.05rem; } .am-small { margin-top:4px; }
+  .founders { background:#fff8e1; border:3px solid #D4A63A; border-radius:22px; padding:14px 14px 4px; max-width:860px; margin:16px auto; }
   .am-list { color: inherit; }
   #golden .notify-sub { color: #FFF7E0; }
   #golden .honey { position: absolute; left: -9999px; }
@@ -597,6 +598,18 @@
   <img class="merch-img" src="/media/azoopal-box-open.webp" alt="The January box opened: Juice welcomes you inside the lid" loading="lazy" width="1179" height="1048">
   <img class="merch-img" src="/media/azoopal-box-january.webp?v=2" alt="Everything in the January box, hosted by Juice Jackal" loading="lazy" width="1179" height="1474">
   <div class="stampbook"><span>📘</span><div><b>The Premium AZooPal Stamp Book &middot; &pound;9.99</b><small>Sold separately. A hard-backed book with a page for every AZoomal, A to Z, to stick each month&rsquo;s stamps in.</small></div></div>
+  <div id="founders" class="founders">
+    <h3 class="merch-sub">⭐ Become a Founding AZooPal</h3>
+    <p class="gp-small am-small">Save your place for the very first boxes. <b>Nothing is charged today.</b> Your card is only charged when the first box is ready to post (summer 2027), and we&rsquo;ll email you the price and date first. Expected price &pound;12.99 a month. Cancel any time before then by replying to our email. Founders get a gold Founding AZooPal card in their first box.</p>
+    <form id="fdForm" class="pp-form">
+      <p class="honey"><label>Leave this empty: <input name="bot-field" tabindex="-1" autocomplete="off"></label></p>
+      <input type="text" name="child" placeholder="Child&rsquo;s first name" maxlength="30" required aria-label="Child's first name">
+      <input type="text" name="name" placeholder="Your name (grown-up)" maxlength="80" aria-label="Your name">
+      <input type="email" name="email" placeholder="Your email" required aria-label="Your email">
+      <button type="submit" class="cta cta-main">⭐ Save my place</button>
+    </form>
+    <p id="fdThanks" class="pp-thanks" hidden></p>
+  </div>
   <h3 class="merch-sub">✉️ Penpals with the AZoomals</h3>
   <div class="box-grid pp-grid">
     <div><span>✉️</span><b>Write to an AZoomal</b><small>One letter a month to any AZoomal, and the reply arrives in their next box</small></div>
@@ -619,7 +632,7 @@
   <p class="merch-price">&pound;12.99 a month, posted to your door &middot; cancel any time &middot; opens with Book 1</p>
   <div class="more-row box-buy" hidden><button class="cta cta-main" data-buy="box">📦 Start the AZooPal box</button><button class="cta cta-alt" data-buy="stampbook">📘 Buy the stamp book</button></div>
   <p id="boxThanks" class="pp-thanks" hidden></p>
-  <div class="more-row"><a class="cta cta-alt" href="/azoomail/apex-letter.pdf" target="_blank" rel="noopener">📮 Try a free letter from Apex</a><a class="cta cta-main" href="#join" data-want="monthly">Tell me when it opens</a></div>
+  <div class="more-row"><a class="cta cta-alt" href="/azoomail/apex-letter.pdf" target="_blank" rel="noopener">📮 Try a free letter from Apex</a><a class="cta cta-main" href="#founders">⭐ Save my place</a></div>
 </section>
 <span id="gifts"></span><a class="name-promo" href="/name">
   <img src="/media/name-sample.jpg" alt="Example name print spelling a child's name with AZoomals" loading="lazy">
@@ -794,6 +807,13 @@ try{const r=await fetch('/api/box-checkout',{method:'POST',headers:{'Content-Typ
 catch(e){alert(e.message);b.disabled=false;b.textContent=t;}});
 const sid=q.get('box_session');if(sid){fetch('/api/box-paid?session_id='+encodeURIComponent(sid)).then(r=>r.json()).then(j=>{if(!j.paid)return;const el=document.getElementById('boxThanks');el.hidden=false;
 el.textContent=j.kind==='box'?`🎉 Welcome to the AZooPals${j.child?', '+j.child:''}! Your first box is on its way from New Rainbow Land.`:j.kind==='stampbook'?'📘 Thank you! Your stamp book will be posted within 3 working days.':'✉️ Thank you! Send your extra letter below.';el.scrollIntoView({block:'center'});}).catch(()=>{});}})();
+</script>
+<script>
+(()=>{const f=document.getElementById('fdForm');if(!f)return;
+f.addEventListener('submit',async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;b.textContent='Opening secure page…';
+try{const r=await fetch('/api/founder',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({child:f.child.value,name:f.name.value,email:f.email.value,'bot-field':f['bot-field'].value})});const j=await r.json();if(!j.url)throw new Error(j.error||'Sorry, that didn\'t work.');location.href=j.url;}
+catch(err){alert(err.message);b.disabled=false;b.textContent='⭐ Save my place';}});
+const sid=new URLSearchParams(location.search).get('founder');if(sid)fetch('/api/founder-done?session_id='+encodeURIComponent(sid)).then(r=>r.json()).then(j=>{if(!j.ok)return;f.hidden=true;const t=document.getElementById('fdThanks');t.hidden=false;t.textContent=`⭐ ${j.child} is a Founding AZooPal! Nothing has been charged. Check your email for the details.`;t.scrollIntoView({block:'center'});}).catch(()=>{});})();
 </script>
 <section id="merch">
   <p class="sec-eyebrow mono">Coming summer 2027</p>
