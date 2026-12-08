@@ -617,6 +617,8 @@
   </form>
   <p id="ppThanks" class="pp-thanks" hidden>✉️ Whoosh! A seagull is flying it to New Rainbow Land. Look out for the reply in your next box.</p>
   <p class="merch-price">&pound;12.99 a month, posted to your door &middot; cancel any time &middot; opens with Book 1</p>
+  <div class="more-row box-buy" hidden><button class="cta cta-main" data-buy="box">📦 Start the AZooPal box</button><button class="cta cta-alt" data-buy="stampbook">📘 Buy the stamp book</button></div>
+  <p id="boxThanks" class="pp-thanks" hidden></p>
   <div class="more-row"><a class="cta cta-alt" href="/azoomail/apex-letter.pdf" target="_blank" rel="noopener">📮 Try a free letter from Apex</a><a class="cta cta-main" href="#join" data-want="monthly">Tell me when it opens</a></div>
 </section>
 <span id="gifts"></span><a class="name-promo" href="/name">
@@ -783,6 +785,15 @@ const body={kind:f.kind.value,child:f.child.value,age:f.age.value,to:f.kind.valu
 const r=await fetch('/api/penpal',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)});
 if(!r.ok)throw new Error(await r.text());f.hidden=true;document.getElementById('ppThanks').hidden=false;}
 catch(err){b.disabled=false;b.textContent='Send to New Rainbow Land';alert(err.message||'Sorry, that didn\'t send.');}});})();
+</script>
+<script>
+(()=>{const q=new URLSearchParams(location.search);
+if(q.has('shop'))document.querySelectorAll('.box-buy').forEach(e=>e.hidden=false);
+document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=async()=>{const t=b.textContent;b.disabled=true;b.textContent='Opening checkout…';
+try{const r=await fetch('/api/box-checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:b.dataset.buy})});const j=await r.json();if(!j.url)throw new Error(j.error||'Sorry, checkout isn\'t open yet.');location.href=j.url;}
+catch(e){alert(e.message);b.disabled=false;b.textContent=t;}});
+const sid=q.get('box_session');if(sid){fetch('/api/box-paid?session_id='+encodeURIComponent(sid)).then(r=>r.json()).then(j=>{if(!j.paid)return;const el=document.getElementById('boxThanks');el.hidden=false;
+el.textContent=j.kind==='box'?`🎉 Welcome to the AZooPals${j.child?', '+j.child:''}! Your first box is on its way from New Rainbow Land.`:j.kind==='stampbook'?'📘 Thank you! Your stamp book will be posted within 3 working days.':'✉️ Thank you! Send your extra letter below.';el.scrollIntoView({block:'center'});}).catch(()=>{});}})();
 </script>
 <section id="merch">
   <p class="sec-eyebrow mono">Coming summer 2027</p>
