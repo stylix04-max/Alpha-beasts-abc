@@ -803,17 +803,17 @@ catch(err){b.disabled=false;b.textContent='Send to New Rainbow Land';alert(err.m
 (()=>{const q=new URLSearchParams(location.search);
 if(q.has('shop'))document.querySelectorAll('.box-buy').forEach(e=>e.hidden=false);
 document.querySelectorAll('[data-buy]').forEach(b=>b.onclick=async()=>{const t=b.textContent;b.disabled=true;b.textContent='Opening checkout…';
-try{const r=await fetch('/api/box-checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:b.dataset.buy})});const j=await r.json();if(!j.url)throw new Error(j.error||'Sorry, checkout isn\'t open yet.');location.href=j.url;}
+try{const r=await fetch('/api/azoopal?a=box-checkout',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({kind:b.dataset.buy})});const j=await r.json();if(!j.url)throw new Error(j.error||'Sorry, checkout isn\'t open yet.');location.href=j.url;}
 catch(e){alert(e.message);b.disabled=false;b.textContent=t;}});
-const sid=q.get('box_session');if(sid){fetch('/api/box-paid?session_id='+encodeURIComponent(sid)).then(r=>r.json()).then(j=>{if(!j.paid)return;const el=document.getElementById('boxThanks');el.hidden=false;
+const sid=q.get('box_session');if(sid){fetch('/api/azoopal?a=box-paid&session_id='+encodeURIComponent(sid)).then(r=>r.json()).then(j=>{if(!j.paid)return;const el=document.getElementById('boxThanks');el.hidden=false;
 el.textContent=j.kind==='box'?`🎉 Welcome to the AZooPals${j.child?', '+j.child:''}! Your first box is on its way from New Rainbow Land.`:j.kind==='stampbook'?'📘 Thank you! Your stamp book will be posted within 3 working days.':'✉️ Thank you! Send your extra letter below.';el.scrollIntoView({block:'center'});}).catch(()=>{});}})();
 </script>
 <script>
 (()=>{const f=document.getElementById('fdForm');if(!f)return;
 f.addEventListener('submit',async e=>{e.preventDefault();const b=f.querySelector('button');b.disabled=true;b.textContent='Opening secure page…';
-try{const r=await fetch('/api/founder',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({child:f.child.value,name:f.name.value,email:f.email.value,'bot-field':f['bot-field'].value})});const j=await r.json();if(!j.url)throw new Error(j.error||'Sorry, that didn\'t work.');location.href=j.url;}
+try{const r=await fetch('/api/azoopal?a=founder',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({child:f.child.value,name:f.name.value,email:f.email.value,'bot-field':f['bot-field'].value})});const j=await r.json();if(!j.url)throw new Error(j.error||'Sorry, that didn\'t work.');location.href=j.url;}
 catch(err){alert(err.message);b.disabled=false;b.textContent='⭐ Save my place';}});
-const sid=new URLSearchParams(location.search).get('founder');if(sid)fetch('/api/founder-done?session_id='+encodeURIComponent(sid)).then(r=>r.json()).then(j=>{if(!j.ok)return;f.hidden=true;const t=document.getElementById('fdThanks');t.hidden=false;t.textContent=`⭐ ${j.child} is a Founding AZooPal! Nothing has been charged. Check your email for the details.`;t.scrollIntoView({block:'center'});}).catch(()=>{});})();
+const sid=new URLSearchParams(location.search).get('founder');if(sid)fetch('/api/azoopal?a=founder-done&session_id='+encodeURIComponent(sid)).then(r=>r.json()).then(j=>{if(!j.ok)return;f.hidden=true;const t=document.getElementById('fdThanks');t.hidden=false;t.textContent=`⭐ ${j.child} is a Founding AZooPal! Nothing has been charged. Check your email for the details.`;t.scrollIntoView({block:'center'});}).catch(()=>{});})();
 </script>
 <section id="merch">
   <p class="sec-eyebrow mono">Coming summer 2027</p>
