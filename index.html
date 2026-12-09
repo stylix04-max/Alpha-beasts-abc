@@ -4778,7 +4778,7 @@ function vanceModel(T3){
 }
 
 /* Meshy (AI image-to-3D) models: rigged, textured GLBs with Idle / Wave / Dance / Cheer / Walking clips, loaded on demand */
-const TRIPO = "A";   // remade in Tripo from Louise's paintings (cache-bust)
+const TRIPO = "";   // remade in Tripo from Louise's paintings (cache-bust)
 const MESHY = Object.fromEntries("ACDEFGHIJKLMOPQRSTUVWXYZ".split("").map(l => [l, `/models/${l}.glb${TRIPO.includes(l) ? "?v=t1" : l === "Q" ? "?v=2" : ""}`]));
 const MESHY_CLIPS = {idle: "Idle", wave: "Wave_One_Hand", dance: "Joyful_Dance_with_Hand_Sway", special: "Victory_Cheer", walk: "Walking", run: "Running", win: "Win", lose: "Lose", power: "Power", party: "Party"};
 let GLTF_READY = null;
