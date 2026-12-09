@@ -1206,7 +1206,7 @@ function meetBeast(b){
   const c = col(b);
   render(`${header(b.name, "meet", "AZoomals")}
     <div class="card meetcard"><div class="meetstage" id="g3d" style="--c:${c}"></div>
-      <div class="meetbar"><button class="btn ghost" id="mrl" aria-label="Turn left">⟲</button><button class="btn" id="mwave">👋 Wave</button><button class="btn" id="mdance">💃 Dance</button><button class="btn" id="mspec">${b.e} Special</button>${MESHY_RIG.includes(b.l) ? `<button class="btn" id="mparty">🪩 Party</button><button class="btn" id="mwin">🏆 Win</button><button class="btn" id="mlose">😤 Sulk</button>` : ""}${MESHY[b.l] ? `<button class="btn ghost" id="mswap">✨ Old model</button>` : ""}<button class="btn ghost" id="mwalk">🚶 Walk</button><button class="btn ghost" id="mrr" aria-label="Turn right">⟳</button></div>
+      <div class="meetbar"><button class="btn ghost" id="mrl" aria-label="Turn left">⟲</button><button class="btn" id="mwave">👋 Wave</button><button class="btn" id="mdance">💃 Dance</button><button class="btn" id="mspec">${b.e} Special</button>${MESHY_RIG.includes(b.l) ? `<button class="btn" id="mparty">🪩 Party</button><button class="btn" id="mwin">🏆 Win</button><button class="btn" id="mlose">😤 Sulk</button>` : ""}${MESHY_X[b.l] ? `<button class="btn" id="mmore">🎲 More moves</button>` : ""}${MESHY[b.l] ? `<button class="btn ghost" id="mswap">✨ Old model</button>` : ""}<button class="btn ghost" id="mwalk">🚶 Walk</button><button class="btn ghost" id="mrr" aria-label="Turn right">⟳</button></div>
       <p class="sub" style="margin:.5rem 0 0">Drag to spin ${b.name} all the way round. Pinch to zoom in close.</p></div>
     <div class="card"><div class="meethead"><span class="ml" style="--c:${c}">${b.l}</span><div><h3 style="margin:0">${b.name}</h3><span class="sub">the ${b.animal}</span></div><button class="pill" id="mtalk" style="margin-left:auto">🔊 Hear me</button></div>
       <div class="meetinfo"><b>Team</b><span>${TEAMNAME[b.team] || b.team}</span><b>Home</b><span>${b.home || "New Rainbow Land"}</span><b>Power</b><span>⚡ ${b.power || "—"}</span><b>Boost</b><span>${b.e || ""} ${b.boost || "—"}</span></div>
@@ -1245,6 +1245,7 @@ function meetBeast(b){
     const emote = k => { mdl.emote = {k, t0: performance.now()/1000}; idle = 0; buzz(15); if (k === "special") G.burst(0, 2.2, 0, 40, RB, true); if (k === "dance") MUSIC.cheer && MUSIC.cheer(); };
     $("mwave").onclick = () => { emote("wave"); speak(`Hello!`, null, {beast: b.l}); }; $("mdance").onclick = () => emote("dance"); $("mspec").onclick = () => { emote("special"); speak(`${b.power}!`, null, {beast: b.l}); };
     if ($("mparty")){ $("mparty").onclick = () => { emote("party"); MUSIC.cheer && MUSIC.cheer(); }; $("mwin").onclick = () => { emote("win"); G.burst(0, 2.2, 0, 30, RB, true); speak("I win!", null, {beast: b.l}); }; $("mlose").onclick = () => { emote("lose"); speak("Aww, not fair!", null, {beast: b.l}); }; }
+    if ($("mmore")){ let xi = 0; $("mmore").onclick = () => { const L = MESHY_X[b.l], [clip, label] = L[xi % L.length]; xi++; emote("x:" + clip); $("mmore").textContent = label; }; }
     $("mwalk").onclick = () => { walk = walk ? 0 : 1; $("mwalk").textContent = walk ? "✋ Stop" : "🚶 Walk"; };
     let mv = 0;
     G.onFrame((dt, now) => { idle += dt;
@@ -4780,7 +4781,9 @@ function vanceModel(T3){
 /* Meshy (AI image-to-3D) models: rigged, textured GLBs with Idle / Wave / Dance / Cheer / Walking clips, loaded on demand */
 const TRIPO = "C";   // remade in Tripo from Louise's paintings (cache-bust)
 const MESHY_PREV = {C: "/models/C_meshy.glb"};   // the Meshy version, kept on the model button
-const MESHY = Object.fromEntries("ACDEFGHIJKLMOPQRSTUVWXYZ".split("").map(l => [l, `/models/${l}.glb${TRIPO.includes(l) ? "?v=t1" : l === "Q" ? "?v=2" : ""}`]));
+// extra moves baked into a model (clip name -> button label), played by Meet's "More moves" button
+const MESHY_X = {C: [["bow","🙇 Bow"],["laugh_01","😂 Laugh"],["clap","👏 Clap"],["jump","🦘 Jump"],["flip","🤸 Flip"],["box_01","🥊 Boxing"],["dance_02","🕺 Dance 2"],["dance_04","💃 Dance 3"],["dance_05","🪩 Dance 4"],["dance_06","🎶 Dance 5"],["heart_pose","💖 Heart"],["swagger","😎 Swagger"]]};   // the Meshy version, kept on the model button
+const MESHY = Object.fromEntries("ACDEFGHIJKLMOPQRSTUVWXYZ".split("").map(l => [l, `/models/${l}.glb${TRIPO.includes(l) ? "?v=t2" : l === "Q" ? "?v=2" : ""}`]));
 const MESHY_CLIPS = {idle: "Idle", wave: "Wave_One_Hand", dance: "Joyful_Dance_with_Hand_Sway", special: "Victory_Cheer", walk: "Walking", run: "Running", win: "Win", lose: "Lose", power: "Power", party: "Party"};
 let GLTF_READY = null;
 const MESHY_RIG = "ACDFGHIJKMOPQRSTWXYZ";
@@ -4857,6 +4860,7 @@ function meshyModel(T3, l, src){
       root.scale.set(k, k, k); root.position.y = gb ? -gb.min.y*k : 0; body.add(root); api.root = root; api.k = k;
       mixer = new T3.AnimationMixer(root);
       Object.entries(MESHY_CLIPS).forEach(([key, name]) => { const c = gl.animations.find(a => a.name === name); if (c){ const a = mixer.clipAction(c); if (key !== "idle" && key !== "walk" && key !== "run"){ a.setLoop(T3.LoopOnce, 1); a.clampWhenFinished = true; } acts[key] = a; } });
+      gl.animations.forEach(c => { if (!Object.values(MESHY_CLIPS).includes(c.name)){ const a = mixer.clipAction(c); a.setLoop(T3.LoopOnce, 1); a.clampWhenFinished = true; acts["x:" + c.name] = a; } });
       mixer.addEventListener("finished", e => { if (oneShot && e.action === acts[oneShot]){ oneShot = null; play("idle", 0.35); } });
       play("idle", 0); api.ready = true;
     }).catch(() => { api.failed = true; });
@@ -4872,7 +4876,7 @@ function meshyModel(T3, l, src){
         else { ry = et*Math.PI*2/1.1; y += Math.sin(Math.min(1, et/1.1)*Math.PI)*0.9; } }
       body.position.y = y; body.rotation.set(e && e.k === "lose" ? 0.25 : 0, ry, rz); return;
     }
-    if (api.emote && api.emote !== lastEm){ lastEm = api.emote; const e = api.emote.k, k = e === "wave" ? "wave" : e === "dance" ? "dance" : e === "special" ? (acts.power ? "power" : "special") : e === "win" ? (acts.win ? "win" : "special") : e === "party" ? (acts.party ? "party" : "dance") : e === "lose" ? "lose" : "special"; if (acts[k]){ oneShot = k; play(k, 0.2); } }
+    if (api.emote && api.emote !== lastEm){ lastEm = api.emote; const e = api.emote.k, k = e === "wave" ? "wave" : e === "dance" ? "dance" : e === "special" ? (acts.power ? "power" : "special") : e === "win" ? (acts.win ? "win" : "special") : e === "party" ? (acts.party ? "party" : "dance") : e === "lose" ? "lose" : e.startsWith("x:") ? e : "special"; if (acts[k]){ oneShot = k; play(k, 0.2); } }
     if (!oneShot){ const k = mv > 0.5 ? (api.run && acts.run && !(api.spd < 1.6) ? "run" : "walk") : "idle"; play(k, 0.25);
       if (k !== "idle" && api.spd) acts[k].timeScale = Math.max(0.7, Math.min(1.7, api.spd/(k === "run" ? 4.5 : 1.6))); }
     api.state = cur && cur.getClip().name;
