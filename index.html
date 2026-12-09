@@ -1242,8 +1242,25 @@ function meetBeast(b){
     el.addEventListener("wheel", e => { e.preventDefault(); dist = Math.max(2.6, Math.min(8, dist + e.deltaY*0.004)); }, {passive: false});
     const spinTo = d => { const from = rot; G.tween(450, t => { rot = from + d*(1 - Math.pow(1 - t, 3)); }); vel = 0; idle = 0; };
     $("mrl").onclick = () => spinTo(-Math.PI/4); $("mrr").onclick = () => spinTo(Math.PI/4);
+    // signature-move effects: props/particles timed to the AZoomal's own Special move
+    const sigFx = kind => {
+      const parts = [], add3 = (geo, color, extra) => { const m = new T3.Mesh(geo, new T3.MeshBasicMaterial(Object.assign({color}, extra || {}))); turn.add(m); parts.push(m); return m; };
+      if (kind === "apples"){
+        const apples = [0, 1, 2].map(() => { const a = add3(new T3.SphereGeometry(0.11, 14, 10), "#E8323C"); const st = new T3.Mesh(new T3.CylinderGeometry(0.012, 0.012, 0.07, 5), new T3.MeshBasicMaterial({color: "#6B3F1F"})); st.position.y = 0.11; a.add(st); const lf = new T3.Mesh(new T3.SphereGeometry(0.035, 6, 4), new T3.MeshBasicMaterial({color: "#3FA34D"})); lf.scale.set(1.6, 0.5, 0.9); lf.position.set(0.04, 0.12, 0); a.add(lf); a.visible = false; return a; });
+        G.tween(4000, t => { const on = t > 0.04 && t < 0.97; apples.forEach((a, i) => { const th = t*4*Math.PI*2.2 + i*Math.PI*2/3; a.visible = on; a.position.set(Math.cos(th)*0.34, 2.05 + Math.sin(th)*0.5, 0.55); a.rotation.z = th; }); if (t >= 1) parts.forEach(m => turn.remove(m)); });
+      } else if (kind === "fire"){
+        let head = null; mdl.group.traverse(o => { if (!head && /Head$/.test(o.name)) head = o; });
+        const src = new T3.Vector3(0, 2.3, 0.35); if (head){ head.getWorldPosition(src); turn.worldToLocal(src); src.z += 0.25; }
+        const flames = [];
+        G.tween(2600, t => {
+          if (t < 0.8) for (let k = 0; k < 3; k++){ const f = add3(new T3.SphereGeometry(0.07, 8, 6), ["#FFD23F", "#FF8C1A", "#F4511E"][k], {transparent: true, opacity: 0.95, blending: T3.AdditiveBlending, depthWrite: false}); f.position.copy(src); f.userData = {vx: (Math.random() - 0.5)*0.5, vy: 0.15 + Math.random()*0.35, vz: 1.6 + Math.random()*0.9, age: 0}; flames.push(f); }
+          flames.forEach(f => { const u = f.userData; u.age += 0.016; f.position.x += u.vx*0.016; f.position.y += u.vy*0.016; f.position.z += u.vz*0.016; const s = 1 + u.age*5; f.scale.setScalar(s); f.material.opacity = Math.max(0, 0.95 - u.age*1.6); });
+          if (t >= 1) parts.forEach(m => turn.remove(m));
+        });
+      }
+    };
     const emote = k => { mdl.emote = {k, t0: performance.now()/1000}; idle = 0; buzz(15); if (k === "special") G.burst(0, 2.2, 0, 40, RB, true); if (k === "dance") MUSIC.cheer && MUSIC.cheer(); };
-    $("mwave").onclick = () => { emote("wave"); speak(`Hello!`, null, {beast: b.l}); }; $("mdance").onclick = () => emote("dance"); $("mspec").onclick = () => { emote("special"); speak(`${b.power}!`, null, {beast: b.l}); };
+    $("mwave").onclick = () => { emote("wave"); speak(`Hello!`, null, {beast: b.l}); }; $("mdance").onclick = () => emote("dance"); $("mspec").onclick = () => { if (mode === 0 && SIG[b.l]){ emote("x:sig"); sigFx(SIG[b.l].fx); } else emote("special"); speak(`${b.power}!`, null, {beast: b.l}); };
     if ($("mparty")){ $("mparty").onclick = () => { emote("party"); MUSIC.cheer && MUSIC.cheer(); }; $("mwin").onclick = () => { emote("win"); G.burst(0, 2.2, 0, 30, RB, true); speak("I win!", null, {beast: b.l}); }; $("mlose").onclick = () => { emote("lose"); speak("Aww, not fair!", null, {beast: b.l}); }; }
     if ($("mmore")){ let xi = 0; $("mmore").onclick = () => { const L = MESHY_X[b.l], [clip, label] = L[xi % L.length]; xi++; emote("x:" + clip); $("mmore").textContent = label; }; }
     $("mwalk").onclick = () => { walk = walk ? 0 : 1; $("mwalk").textContent = walk ? "✋ Stop" : "🚶 Walk"; };
@@ -4785,7 +4802,9 @@ const MESHY_WIDE = {};   // wide models (spread wings): allow a wider fit so the
 // extra moves baked into a model (clip name -> button label), played by Meet's "More moves" button
 const XMOVES = [["bow","🙇 Bow"],["laugh_01","😂 Laugh"],["clap","👏 Clap"],["jump","🦘 Jump"],["flip","🤸 Flip"],["box_01","🥊 Boxing"],["dance_02","🕺 Dance 2"],["dance_04","💃 Dance 3"],["dance_05","🪩 Dance 4"],["dance_06","🎶 Dance 5"],["heart_pose","💖 Heart"],["swagger","😎 Swagger"]];
 const MESHY_X = {A: XMOVES, C: XMOVES};
-const MESHY = Object.fromEntries("ACDEFGHIJKLMOPQRSTUVWXYZ".split("").map(l => [l, `/models/${l}.glb${TRIPO.includes(l) ? "?v=t3" : l === "Q" ? "?v=2" : ""}`]));
+// each AZoomal's own Special move (clip "sig" in its model) and the effect that goes with it
+const SIG = {A: {fx: "apples"}};
+const MESHY = Object.fromEntries("ACDEFGHIJKLMOPQRSTUVWXYZ".split("").map(l => [l, `/models/${l}.glb${TRIPO.includes(l) ? "?v=t4" : l === "Q" ? "?v=2" : ""}`]));
 const MESHY_CLIPS = {idle: "Idle", wave: "Wave_One_Hand", dance: "Joyful_Dance_with_Hand_Sway", special: "Victory_Cheer", walk: "Walking", run: "Running", win: "Win", lose: "Lose", power: "Power", party: "Party"};
 let GLTF_READY = null;
 const MESHY_RIG = "ACDFGHIJKMOPQRSTWXYZ";
