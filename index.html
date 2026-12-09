@@ -959,7 +959,7 @@ function nvTimed(text){
   if (NV_TS.has(text)) return Promise.resolve(NV_TS.get(text));
   if (NV_TS_WAIT.has(text)) return NV_TS_WAIT.get(text);
   if (Date.now() < NV_BOOK_DOWN) return Promise.resolve(null);
-  const pr = fetch(clipURL(text, BOOK_VOICE) + "&ts=1").then(r => { if (r.status >= 500) NV_BOOK_DOWN = Date.now() + 600000; return r.ok ? r.json() : null; }).then(j => {
+  const pr = fetch(clipURL(text, BOOK_VOICE) + "&ts=1").then(r => { if (r.status === 502 || r.status === 503) NV_BOOK_DOWN = Date.now() + 600000; return r.ok ? r.json() : null; }).then(j => {
     if (!j || !j.a) return null;
     const bin = atob(j.a), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     const e = {url: URL.createObjectURL(new Blob([bytes], {type: "audio/mpeg"})), chars: (j.c || []).join(""), starts: j.s || []}; NV_TS.set(text, e); return e;
@@ -8089,7 +8089,7 @@ function bookRead(bi){
         try{ speechSynthesis.cancel(); }catch(e){}
         const chunks = chunkPage(heading, words);
         const fin = () => { if (my !== readTok) return; clearInterval(timer); hl(-1); if (reading) later(() => turn(1), 500); };
-        const playChunk = ci => {
+        const playChunk = (ci, tries = 0) => {
           if (my !== readTok) return; if (ci >= chunks.length) return fin();
           const ch = chunks[ci]; if (chunks[ci + 1]) nvTimed(chunks[ci + 1].text);
           const go = entry => {
@@ -8101,7 +8101,9 @@ function bookRead(bi){
             const lw = ch.words.map(w => w.length + 2), tot = lw.reduce((x, y) => x + y, 0) + (ch.head || 0);
             clearInterval(timer);
             if (!entry && Date.now() < NV_BOOK_DOWN) return resting();
-            const aud = nvPlay(entry ? entry.url : clipURL(ch.text, BOOK_VOICE), {}, () => playChunk(ci + 1), () => { if (my !== readTok) return; clearInterval(timer); readTok++; readPage(true); });
+            const aud = nvPlay(entry ? entry.url : clipURL(ch.text, BOOK_VOICE), {}, () => playChunk(ci + 1), () => { if (my !== readTok) return; clearInterval(timer);
+              if (tries < 2){ NV_TS.delete(ch.text); later(() => playChunk(ci, tries + 1), 1200); return; }   // a slow first recording or a phone hiccup: try this bit again before giving up
+              readTok++; readPage(true); });
             timer = setInterval(() => { if (my !== readTok){ clearInterval(timer); return; } if (aud.src.startsWith("data:")) return;
               let k = -1;
               if (wt){ const t = aud.currentTime + 0.06; for (let j = 0; j < wt.length; j++){ if (wt[j] <= t) k = j; else break; } }
