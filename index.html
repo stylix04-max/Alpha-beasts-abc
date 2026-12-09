@@ -1250,11 +1250,14 @@ function meetBeast(b){
         G.tween(4000, t => { const on = t > 0.04 && t < 0.97; apples.forEach((a, i) => { const th = t*4*Math.PI*2.2 + i*Math.PI*2/3; a.visible = on; a.position.set(Math.cos(th)*0.34, 2.05 + Math.sin(th)*0.5, 0.55); a.rotation.z = th; }); if (t >= 1) parts.forEach(m => turn.remove(m)); });
       } else if (kind === "fire"){
         let head = null; mdl.group.traverse(o => { if (!head && /Head$/.test(o.name)) head = o; });
-        const src = new T3.Vector3(0, 2.3, 0.35); if (head){ head.getWorldPosition(src); turn.worldToLocal(src); src.z += 0.25; }
-        const flames = [];
-        G.tween(2600, t => {
-          if (t < 0.8) for (let k = 0; k < 3; k++){ const f = add3(new T3.SphereGeometry(0.07, 8, 6), ["#FFD23F", "#FF8C1A", "#F4511E"][k], {transparent: true, opacity: 0.95, blending: T3.AdditiveBlending, depthWrite: false}); f.position.copy(src); f.userData = {vx: (Math.random() - 0.5)*0.5, vy: 0.15 + Math.random()*0.35, vz: 1.6 + Math.random()*0.9, age: 0}; flames.push(f); }
-          flames.forEach(f => { const u = f.userData; u.age += 0.016; f.position.x += u.vx*0.016; f.position.y += u.vy*0.016; f.position.z += u.vz*0.016; const s = 1 + u.age*5; f.scale.setScalar(s); f.material.opacity = Math.max(0, 0.95 - u.age*1.6); });
+        const src = new T3.Vector3(0, 2.3, 0.35), flames = []; let last = performance.now();
+        G.tween(4200, t => {
+          const now = performance.now(), dt = Math.min(0.1, (now - last)/1000); last = now;
+          if (head){ head.getWorldPosition(src); turn.worldToLocal(src); src.z += 0.42; src.y -= 0.08; }
+          if (t > 0.33 && t < 0.86) for (let k = 0; k < Math.max(2, Math.round(dt*240)); k++){ const f = add3(new T3.SphereGeometry(0.06, 8, 6), "#FFE066", {transparent: true, opacity: 0.9, depthWrite: false}); f.position.copy(src); f.position.x += (Math.random() - 0.5)*0.05; f.userData = {vx: (Math.random() - 0.5)*0.35, vy: 0.05 + Math.random()*0.25, vz: 2.1 + Math.random()*0.9, age: 0}; flames.push(f); }
+          const hot = new T3.Color("#FFE066"), mid = new T3.Color("#FF7A1A"), red = new T3.Color("#D7261E"), smoke = new T3.Color("#8A8A8A");
+          flames.forEach(f => { const u = f.userData; if (!f.parent) return; u.age += dt; f.position.x += u.vx*dt; f.position.y += u.vy*dt + u.age*dt*0.6; f.position.z += u.vz*dt; u.vz *= Math.pow(0.4, dt);
+            const a = u.age; f.scale.setScalar(1 + a*4.5); f.material.color.copy(a < 0.15 ? hot.clone().lerp(mid, a/0.15) : a < 0.35 ? mid.clone().lerp(red, (a - 0.15)/0.2) : red.clone().lerp(smoke, Math.min(1, (a - 0.35)/0.3))); f.material.opacity = Math.max(0, 0.9 - a*1.3); if (a > 0.75){ turn.remove(f); } });
           if (t >= 1) parts.forEach(m => turn.remove(m));
         });
       }
@@ -4796,15 +4799,15 @@ function vanceModel(T3){
 }
 
 /* Meshy (AI image-to-3D) models: rigged, textured GLBs with Idle / Wave / Dance / Cheer / Walking clips, loaded on demand */
-const TRIPO = "AC";   // models rigged in Tripo (cache-bust); MESHY_PREV keeps the earlier version on the model button
-const MESHY_PREV = {A: "/models/A_meshy.glb", C: "/models/C_meshy.glb"};
+const TRIPO = "ACD";   // models rigged in Tripo (cache-bust); MESHY_PREV keeps the earlier version on the model button
+const MESHY_PREV = {A: "/models/A_meshy.glb", C: "/models/C_meshy.glb", D: "/models/D_meshy.glb"};
 const MESHY_WIDE = {};   // wide models (spread wings): allow a wider fit so the body is not shrunk
 // extra moves baked into a model (clip name -> button label), played by Meet's "More moves" button
 const XMOVES = [["bow","🙇 Bow"],["laugh_01","😂 Laugh"],["clap","👏 Clap"],["jump","🦘 Jump"],["flip","🤸 Flip"],["box_01","🥊 Boxing"],["dance_02","🕺 Dance 2"],["dance_04","💃 Dance 3"],["dance_05","🪩 Dance 4"],["dance_06","🎶 Dance 5"],["heart_pose","💖 Heart"],["swagger","😎 Swagger"]];
-const MESHY_X = {A: XMOVES, C: XMOVES};
+const MESHY_X = {A: XMOVES, C: XMOVES, D: XMOVES};
 // each AZoomal's own Special move (clip "sig" in its model) and the effect that goes with it
-const SIG = {A: {fx: "apples"}};
-const MESHY = Object.fromEntries("ACDEFGHIJKLMOPQRSTUVWXYZ".split("").map(l => [l, `/models/${l}.glb${TRIPO.includes(l) ? "?v=t4" : l === "Q" ? "?v=2" : ""}`]));
+const SIG = {A: {fx: "apples"}, D: {fx: "fire"}};
+const MESHY = Object.fromEntries("ACDEFGHIJKLMOPQRSTUVWXYZ".split("").map(l => [l, `/models/${l}.glb${TRIPO.includes(l) ? "?v=t5" : l === "Q" ? "?v=2" : ""}`]));
 const MESHY_CLIPS = {idle: "Idle", wave: "Wave_One_Hand", dance: "Joyful_Dance_with_Hand_Sway", special: "Victory_Cheer", walk: "Walking", run: "Running", win: "Win", lose: "Lose", power: "Power", party: "Party"};
 let GLTF_READY = null;
 const MESHY_RIG = "ACDFGHIJKMOPQRSTWXYZ";
