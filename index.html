@@ -1123,7 +1123,7 @@ function azoomail(open){
   render(`${header("AZooMail", "azoomail", "Letters")}
     <div class="letter" style="--c:${col(b)}">
       <div class="lth">${ART[L] ? `<img src="${ART[L]}" alt="">` : `<span class="ltrb">🌈</span>`}<div><small>${L === "N" ? "A postcard from" : "From the desk of"}</small><b>${esc(from)}</b></div></div>
-      <div class="ltbody"><p class="ltdear">Dear ${esc(dear)},</p>${paras.map(p => `<p>${esc(p)}</p>`).join("")}
+      <div class="ltbody">${L === "N" ? `<img src="${NMAP}" alt="Map of New Rainbow Land" style="width:100%;border-radius:12px;margin-bottom:.6rem">` : ""}<p class="ltdear">Dear ${esc(dear)},</p>${paras.map(p => `<p>${esc(p)}</p>`).join("")}
       <div class="ltm"><b>📮 Your ${L} mission</b><p>${esc(m)}</p></div>
       <p class="ltsig">${L === "N" ? "Love from," : "Your friend,"}<b>${esc(mailSig(L))}</b></p>
       <p class="ltps">P.S. ${esc(ps)}</p></div></div>
@@ -1198,7 +1198,7 @@ function meet(){
   render(`${header("Meet the AZoomals")}
     <p class="sub" style="text-align:center;margin:.2rem 0 0">${n} AZoomals are ready to meet in 3D, and you can explore New Rainbow Land too. More are on their way!</p>
     <div class="meetgrid">${BEASTS.map(b => b.l === "N"
-      ? `<button class="meetc" style="--c:${col(b)}" data-go="explorer" aria-label="Explore New Rainbow Land"><span class="ml">N</span><b>${b.name}</b><small>🗺️ Tap to explore</small></button>`
+      ? `<button class="meetc" style="--c:${col(b)}" data-go="nmap" aria-label="See the map of New Rainbow Land"><span class="mhead"><img src="${NMAP}" alt="" style="object-fit:cover"><i>N</i></span><b>${b.name}</b><small>🗺️ See the map</small></button>`
       : MODELS[b.l]
       ? `<button class="meetc" style="--c:${col(b)}" data-m="${b.l}" aria-label="Meet ${b.name}">${ART_HEAD[b.l] ? `<span class="mhead"><img src="${ART_HEAD[b.l]}" alt=""><i>${b.l}</i></span>` : `<span class="ml">${b.l}</span>`}<b>${b.name}</b><small>Tap to meet</small></button>`
       : `<div class="meetc locked" aria-label="${b.name}, coming soon"><span class="ml">${b.l}</span><b>${b.name}</b><small>🔒 Coming soon</small></div>`).join("")}</div>`);
@@ -8736,6 +8736,14 @@ function jellyPlay(me, MAP){
 }
 
 /* ---------- N: New Rainbow Land Explorer (island map) ---------- */
+const NMAP = "/art/N_map_s.webp", NMAP_BIG = "/art/N_map.webp";   // Louise's map of New Rainbow Land
+function nmap(){
+  render(`${header("New Rainbow Land", "meet", "AZoomals")}
+    <div class="card" style="padding:.6rem"><a href="${NMAP_BIG}" target="_blank" rel="noopener"><img src="${NMAP}" alt="Map of New Rainbow Land, drawn by Louise Pyke" style="width:100%;border-radius:14px;display:block"></a>
+      <p class="sub" style="text-align:center;margin:.5rem 0 0">The island where the AZoomal Games are held. Tap the map to see it bigger.</p></div>
+    <div class="row"><button class="btn ghost" id="nhear">🔊 Hear it</button><button class="btn" data-go="explorer" style="--c:var(--place)">✈️ Fly over it</button></div>`);
+  $("nhear").onclick = () => speak("N is for New Rainbow Land! Can you find the Rainbow Throne, the Jungle, Stealth Squad Forest, Fire Peaks, Frost Lake and Horde Beach?");
+}
 function explorer(){ pickBeast("New Rainbow Land Explorer", b => explorerFly(b)); }
 function explorerFly(pilot){
   const PLACES = [
@@ -9812,7 +9820,7 @@ function cardDetail(i, kind){
     : `<dt>Hometown</dt><dd>${esc(b.home)}</dd><dt>Boosts</dt><dd>${b.e} ${esc(b.boost)}</dd><dt>Power</dt><dd>${esc(b.power)}</dd><dt>Team</dt><dd>${TEAMNAME[b.team]}</dd>`;
   render(`${header("", "cards", "Cards")}
     ${front ? `<div class="flipcard" id="fc"><div class="fc-in"><img class="fc-f" src="${front}" alt="${esc(b.name)} card"><img class="fc-b" src="${back}" alt="Back of the card"></div></div><p class="note" style="text-align:center">Tap the card to flip it over.</p>`
-      : `<div class="beastcard" style="--c:${col(b)}">${ART[b.l] ? `<div class="bc-art"><img src="${ART[b.l]}" alt=""></div>` : ""}<div class="bc-top"><span class="bc-l">${b.l}</span><div><h2>${esc(b.name)}</h2>${b.animal?`<div>The ${b.animal}</div>`:""}</div></div><dl>${rows}</dl></div>`}
+      : `<div class="beastcard" style="--c:${col(b)}">${ART[b.l] || b.l === "N" ? `<div class="bc-art"><img src="${ART[b.l] || NMAP}" alt=""></div>` : ""}<div class="bc-top"><span class="bc-l">${b.l}</span><div><h2>${esc(b.name)}</h2>${b.animal?`<div>The ${b.animal}</div>`:""}</div></div><dl>${rows}</dl></div>`}
     <div class="row"><button class="btn ghost" id="hear">🔊 Hear it</button><button class="btn" id="voice" style="--c:${col(b)}">🎤 Hear ${esc(nm(b).split(" ")[0])}</button></div>`);
   if ($("fc")) $("fc").onclick = () => { $("fc").classList.toggle("flip"); SFX.pop && SFX.pop(); };
   $("voice").onclick = () => beastSay(b);
@@ -10229,7 +10237,7 @@ function pazooport(start){
 }
 
 /* ================= ROUTER ================= */
-const SCREENS = {home, azoomail:()=>azoomail(), meet, scan, pazooport:()=>pazooport(), studio, letters, games, cards, stickers, standings, draw, gallery, colour, bedtime, grownups,
+const SCREENS = {home, nmap, azoomail:()=>azoomail(), meet, scan, pazooport:()=>pazooport(), studio, letters, games, cards, stickers, standings, draw, gallery, colour, bedtime, grownups,
   pickteam:()=>pickTeam(home), maths, find, boost, cases, quiz, spell, relay, joust, chicken, board, outlaws, missing, beastle, pet, adopt, snakes, relay3d, joust3d, chicken3d, beach3d, ludo3d, bowl3d, hunt3d, kart3d, micro3d, soccer3d, books3d, monthhunt, passport, chess3d, unlocks, cardshark, diamond3d, eggstomp, fishing, jellyjump, explorer, popslide3d, tulips, glide, wilber, xmarks, mistmaze, horseshoe, hopalong, zsums};
 app.addEventListener("click", e => { const g = e.target.closest("[data-go]"); if (!g || !SCREENS[g.dataset.go]) return;
   const n = SPOKEN; SCREENS[g.dataset.go]();
