@@ -1225,10 +1225,10 @@ function meetBeast(b){
     kitFlowers(G, Array.from({length: 22}, (_, k) => { const a = k/22*Math.PI*2, r = 3 + (k % 3)*1.4; return [Math.cos(a)*r, Math.sin(a)*r]; }), null);
     kitTrees(G, Array.from({length: 9}, (_, k) => { const a = k/9*Math.PI*2 + 0.3; return [Math.cos(a)*7.2, Math.sin(a)*7.2 - 1.5, 1.2]; }), null, {pineShare: 0.3, blossom: 0.3});
     // the beast
-    const turn = new T3.Group(); scene.add(turn); let mdl = null, useMeshy = !!MESHY[b.l];
-    const putModel = () => { if (mdl) turn.remove(mdl.group); if (mdl) mdl.emote = null; mdl = useMeshy ? meshyModel(T3, b.l) : BUILT_MODELS[b.l](T3); const k0 = 2.1/mdl.height; mdl.group.scale.set(k0, k0, k0); mdl.group.position.y = 0.53; turn.add(mdl.group);
-      const sw = $("mswap"); if (sw) sw.textContent = useMeshy ? "✨ Old model" : "✨ New model"; };
-    putModel(); if ($("mswap")) $("mswap").onclick = () => { useMeshy = !useMeshy; putModel(); buzz(15); };
+    const turn = new T3.Group(); scene.add(turn); let mdl = null, mode = MESHY[b.l] ? 0 : 2;   // 0 newest 3D, 1 previous 3D, 2 hand-built
+    const putModel = () => { if (mdl) turn.remove(mdl.group); if (mdl) mdl.emote = null; mdl = mode === 0 ? meshyModel(T3, b.l) : mode === 1 ? meshyModel(T3, b.l, MESHY_PREV[b.l]) : BUILT_MODELS[b.l](T3); const k0 = 2.1/mdl.height; mdl.group.scale.set(k0, k0, k0); mdl.group.position.y = 0.53; turn.add(mdl.group);
+      const sw = $("mswap"); if (sw) sw.textContent = mode === 0 ? (MESHY_PREV[b.l] ? "✨ Previous model" : "✨ Old model") : mode === 1 ? "✨ Old model" : "✨ New model"; };
+    putModel(); if ($("mswap")) $("mswap").onclick = () => { mode = mode === 0 ? (MESHY_PREV[b.l] ? 1 : 2) : mode === 1 ? 2 : 0; putModel(); buzz(15); };
     // controls: drag to spin (with a little glide), pinch or scroll to zoom, rests into a slow spin
     let rot = 0.35, vel = 0, dist = 5, idle = 0, walk = 0, drag = null; const pts = new Map(); let pinch = null;
     const el = G.el; el.style.touchAction = "none";
@@ -4778,7 +4778,8 @@ function vanceModel(T3){
 }
 
 /* Meshy (AI image-to-3D) models: rigged, textured GLBs with Idle / Wave / Dance / Cheer / Walking clips, loaded on demand */
-const TRIPO = "";   // remade in Tripo from Louise's paintings (cache-bust)
+const TRIPO = "C";   // remade in Tripo from Louise's paintings (cache-bust)
+const MESHY_PREV = {C: "/models/C_meshy.glb"};   // the Meshy version, kept on the model button
 const MESHY = Object.fromEntries("ACDEFGHIJKLMOPQRSTUVWXYZ".split("").map(l => [l, `/models/${l}.glb${TRIPO.includes(l) ? "?v=t1" : l === "Q" ? "?v=2" : ""}`]));
 const MESHY_CLIPS = {idle: "Idle", wave: "Wave_One_Hand", dance: "Joyful_Dance_with_Hand_Sway", special: "Victory_Cheer", walk: "Walking", run: "Running", win: "Win", lose: "Lose", power: "Power", party: "Party"};
 let GLTF_READY = null;
@@ -4841,12 +4842,13 @@ function gltfLoader(){
   return GLTF_READY || (GLTF_READY = Promise.all([one("/vendor/GLTFLoader.js"), one("/vendor/SkeletonUtils.js")]).catch(e => { GLTF_READY = null; throw e; }));
 }
 const MESHY_BUF = {};
-function meshyModel(T3, l){
+function meshyModel(T3, l, src){
+  const url = src || MESHY[l];
   const g = new T3.Group(), body = new T3.Group(); g.add(body);
   const H = 2.95, api = {group: g, height: H, emote: null, ready: false};
   let mixer = null, acts = {}, cur = null, lastT = null, lastEm = null, oneShot = null;
   const play = (k, fade = 0.25) => { const a = acts[k]; if (!a || cur === a) return; a.reset(); a.enabled = true; a.setEffectiveWeight(1); if (cur) a.crossFadeFrom(cur, fade, false); a.play(); cur = a; };
-  gltfLoader().then(() => MESHY_BUF[l] || (MESHY_BUF[l] = fetch(MESHY[l]).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
+  gltfLoader().then(() => MESHY_BUF[url] || (MESHY_BUF[url] = fetch(url).then(r => { if (!r.ok) throw new Error(r.status); return r.arrayBuffer(); })
       .then(buf => new Promise((res, rej) => new T3.GLTFLoader().parse(buf, "", res, rej)))))
     .then(gl => {
       const root = T3.SkeletonUtils ? T3.SkeletonUtils.clone(gl.scene) : gl.scene; root.traverse(o => { if (o.isMesh){ o.castShadow = true; o.frustumCulled = false; if (o.material){ o.material.metalness = 0; o.material.roughness = 1; if (o.material.map){ o.material.map.encoding = T3.LinearEncoding; o.material.needsUpdate = true; } } } });
