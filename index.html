@@ -953,11 +953,13 @@ const VOICE_NEW = {Y: "yareli2", Z: "zachary2"}; // bump when a character's Elev
 const NV_PRE = new Set(), NV_BLOBS = new Map();
 const clipSrc = text => NV_BLOBS.get(text) || clipURL(text);
 const NV_TS = new Map(), NV_TS_WAIT = new Map();
+let NV_BOOK_DOWN = 0; // narrator unavailable (e.g. ElevenLabs credits used up): read new pages with the phone voice straight away
 const BOOK_VOICE = "N"; // story books are read by the Book Narrator (set as ELEVEN_VOICE_N in Vercel)
 function nvTimed(text){
   if (NV_TS.has(text)) return Promise.resolve(NV_TS.get(text));
   if (NV_TS_WAIT.has(text)) return NV_TS_WAIT.get(text);
-  const pr = fetch(clipURL(text, BOOK_VOICE) + "&ts=1").then(r => r.ok ? r.json() : null).then(j => {
+  if (Date.now() < NV_BOOK_DOWN) return Promise.resolve(null);
+  const pr = fetch(clipURL(text, BOOK_VOICE) + "&ts=1").then(r => { if (r.status >= 500) NV_BOOK_DOWN = Date.now() + 600000; return r.ok ? r.json() : null; }).then(j => {
     if (!j || !j.a) return null;
     const bin = atob(j.a), bytes = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
     const e = {url: URL.createObjectURL(new Blob([bytes], {type: "audio/mpeg"})), chars: (j.c || []).join(""), starts: j.s || []}; NV_TS.set(text, e); return e;
@@ -8079,7 +8081,7 @@ function bookRead(bi){
       const L = s.right.L, {heading, words, text} = pageSpeech(L); const starts = []; let pos = heading.length; words.forEach(w => { starts.push(pos); pos += w.length + 1; });
       const hl = i => { drawText(L, i); if (s.right.tex) s.right.tex.needsUpdate = true; };
       const my = ++readTok; let gotBoundary = false, idx = -1, timer = null;
-      if (!forceRobot && nvOn()){
+      if (!forceRobot && nvOn() && Date.now() >= NV_BOOK_DOWN){
         try{ speechSynthesis.cancel(); }catch(e){}
         const chunks = chunkPage(heading, words);
         const fin = () => { if (my !== readTok) return; clearInterval(timer); hl(-1); if (reading) later(() => turn(1), 500); };
@@ -8094,6 +8096,7 @@ function bookRead(bi){
               for (let j = 0; j < wt.length; j++) if (wt[j] == null) wt[j] = j ? wt[j - 1] + 0.3 : 0; }
             const lw = ch.words.map(w => w.length + 2), tot = lw.reduce((x, y) => x + y, 0) + (ch.head || 0);
             clearInterval(timer);
+            if (!entry && Date.now() < NV_BOOK_DOWN){ readTok++; readPage(true); return; }
             const aud = nvPlay(entry ? entry.url : clipURL(ch.text, BOOK_VOICE), {}, () => playChunk(ci + 1), () => { if (my !== readTok) return; clearInterval(timer); readTok++; readPage(true); });
             timer = setInterval(() => { if (my !== readTok){ clearInterval(timer); return; } if (aud.src.startsWith("data:")) return;
               let k = -1;
