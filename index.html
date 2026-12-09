@@ -8918,6 +8918,11 @@ function glide(){
   });
 }
 
+function disguisePop(src, cap){ const d = document.createElement("div");
+  d.style.cssText = "position:fixed;inset:0;display:flex;align-items:center;justify-content:center;z-index:9999;pointer-events:none;background:rgba(20,24,60,.35);opacity:0;transition:opacity .35s";
+  d.innerHTML = `<div style="background:#fff;border-radius:22px;padding:14px 14px 10px;box-shadow:0 10px 40px rgba(0,0,0,.35);text-align:center;transform:scale(.6) rotate(-6deg);transition:transform .45s cubic-bezier(.3,1.6,.5,1);max-width:78vw"><img src="${src}" style="max-height:58vh;max-width:70vw;display:block;margin:auto"><div style="font:800 20px Poppins,Arial;color:#1E2448;margin-top:6px">${cap}</div></div>`;
+  document.body.appendChild(d); requestAnimationFrame(() => { d.style.opacity = 1; d.firstChild.style.transform = "scale(1) rotate(0)"; });
+  setTimeout(() => { d.style.opacity = 0; setTimeout(() => d.remove(), 400); }, 2600); }
 /* ---------- W: Where's Wilber? A ten-level side-scroller: Frisk hunts for Wilber, the master of disguise ---------- */
 const WILBER_LEVELS = [
   { name: "Rainbow Meadow", e: "🌼", sky: ["#6FC0EE", "#DDF3FF"], hills: "#8BCB6A", hills2: "#6DB04A", top: "#5DB33E", soil: "#8B5E3C", len: 2900,
@@ -9141,7 +9146,8 @@ function wilber(level){
   const forks = (L.forks || []).map(fk => ({...fk, asked: false, done: false}));
   const MATE = ["P", "V", "T"][level % 3], mate = byL(MATE), mateImg = new Image(); if (ART[MATE]) mateImg.src = ART[MATE];
   const chase = L.chase ? {kind: L.chase, x: -260, v: 0, t: 0, started: false} : null;
-  const WANT = 3, hideIn = new Set(shuffle(L.spots.map((_, i) => i)).slice(0, WANT));
+  const tvI = L.spots.findIndex(sp => sp[1] === "📺");   // Wilber's telly disguise (Louise's art) is always one of the hiding places
+  const WANT = 3, hideIn = new Set(tvI >= 0 ? [tvI, ...shuffle(L.spots.map((_, i) => i).filter(i => i !== tvI)).slice(0, WANT - 1)] : shuffle(L.spots.map((_, i) => i)).slice(0, WANT));
   const spots = L.spots.map(([x, e, what], i) => ({x, e, what, y: GY - 52, w: 52, h: 52, wilber: hideIn.has(i), checked: false, shake: 0, pop: 0}));
   const POST = {x: LEN - 170, w: 70, h: 120}; POST.y = GY - POST.h;
   const parts = []; const puff = (x, y, n, cols, up) => { for (let k = 0; k < n; k++) parts.push({x, y, vx: (Math.random() - .5)*160, vy: -(up ? 120 + Math.random()*160 : Math.random()*60), life: 0.6 + Math.random()*0.5, c: rnd(cols), r: 2 + Math.random()*3}); };
@@ -9222,7 +9228,7 @@ function wilber(level){
           if (chase.x + 50 > P.x && !found){ hurt(chase.kind === "boulder" ? "Squashed! Keep running!" : chase.kind === "lava" ? "Too hot! Keep running!" : "Caught! Keep running!"); chase.x = P.x - 300; } } }
       // hiding places
       spots.forEach(sp => { if (sp.checked || !overlap(P, {x: sp.x - 26, y: sp.y, w: 52, h: 52})) return; sp.checked = true; sp.shake = 0.6;
-        if (sp.wilber){ wolves++; sp.pop = 2.2; SFX.win && SFX.win(); puff(sp.x, sp.y, 26, RB, true);
+        if (sp.wilber){ wolves++; sp.pop = 2.2; SFX.win && SFX.win(); puff(sp.x, sp.y, 26, RB, true); if (sp.e === "📺") disguisePop("art/W_tv.webp", "Wilber's telly disguise!");
           speak(wolves >= WANT ? `You found all ${WANT} Wilbers! Now run to the post box!` : `You found me! That's ${wolves} of ${WANT}!`); say(wolves >= WANT ? `🐺 All ${WANT} Wilbers found! Head for the 📮!` : `🐺 Wilber ${wolves} of ${WANT}, behind ${sp.what}!`, 2.6); }
         else { say(`Not behind ${sp.what}!`, 1.3); speak(rnd(["Not here!", "Nope, not here!", "Hmm, keep looking!"])); } });
       if (overlap(P, {x: POST.x + 6, y: POST.y - 10, w: POST.w - 12, h: POST.h + 10})){ found = true; finT = 0; P.vx = 0; SFX.win && SFX.win(); speak(rnd(["Posted!", "Special delivery!", "First class!"])); later(() => speak(rnd([`Nice one, Frisk! Special delivery!`, `Brilliant, Frisk! Stealth Squad rules!`, `You made it, Frisk! First class!`]), null, {beast: MATE}), 900);
