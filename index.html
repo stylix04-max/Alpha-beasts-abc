@@ -4779,9 +4779,9 @@ function vanceModel(T3){
 }
 
 /* Meshy (AI image-to-3D) models: rigged, textured GLBs with Idle / Wave / Dance / Cheer / Walking clips, loaded on demand */
-const TRIPO = "CD";   // remade in Tripo from Louise's paintings (cache-bust)
-const MESHY_PREV = {C: "/models/C_meshy.glb", D: "/models/D_meshy.glb"};
-const MESHY_WIDE = {D: 4.8};   // spread wings: allow a wider fit so the body is not shrunk   // the Meshy version, kept on the model button
+const TRIPO = "C";   // remade in Tripo from Louise's paintings (cache-bust)
+const MESHY_PREV = {C: "/models/C_meshy.glb"};
+const MESHY_WIDE = {};   // spread wings: allow a wider fit so the body is not shrunk   // the Meshy version, kept on the model button
 // extra moves baked into a model (clip name -> button label), played by Meet's "More moves" button
 const MESHY_X = {C: [["bow","🙇 Bow"],["laugh_01","😂 Laugh"],["clap","👏 Clap"],["jump","🦘 Jump"],["flip","🤸 Flip"],["box_01","🥊 Boxing"],["dance_02","🕺 Dance 2"],["dance_04","💃 Dance 3"],["dance_05","🪩 Dance 4"],["dance_06","🎶 Dance 5"],["heart_pose","💖 Heart"],["swagger","😎 Swagger"]]};   // the Meshy version, kept on the model button
 const MESHY = Object.fromEntries("ACDEFGHIJKLMOPQRSTUVWXYZ".split("").map(l => [l, `/models/${l}.glb${TRIPO.includes(l) ? "?v=t3" : l === "Q" ? "?v=2" : ""}`]));
