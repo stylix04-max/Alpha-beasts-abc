@@ -8077,7 +8077,7 @@ function bookRead(bi){
       return out.map((c, k) => ({...c, head: k ? 0 : heading.length, text: (k ? "" : heading) + c.words.join(" ")})); };
     const pageSpeech = L => { const heading = L.T.h ? L.T.h.replace(/^[A-Z] /, "") + ". " : ""; return {heading, words: L.items.map(it => it.full), text: heading + L.items.map(it => it.full).join(" ")}; };
     const resting = () => { readTok++; stopAudio(); reading = false; $("read").textContent = "🔊 Read"; const s0 = SP[cur]; if (s0.right && s0.right.L){ drawText(s0.right.L, -1); if (s0.right.tex) s0.right.tex.needsUpdate = true; }
-      toast("📖 The storyteller is resting. New pages can be read aloud again from 20 December."); };
+      toast("📖 The storyteller is having a rest. Try again in a little while."); };
     const readPage = (forceRobot) => {
       if (forceRobot) return resting();   // books are only ever read by the narrator, never the phone voice
       const s = SP[cur]; if (!s.right || !s.right.L){ if (reading && !s.end) later(() => turn(1), 400); else if (s.end){ reading = false; $("read").textContent = "🔊 Read"; } return; }
