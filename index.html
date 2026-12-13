@@ -3612,7 +3612,7 @@ function kitSky(G, o){
   const clouds = new T3.Group(); group.add(clouds);
   { const puff = new T3.IcosahedronGeometry(1, 1), cm = new T3.MeshLambertMaterial({color: "#FFFFFF"});
     const spots = [];
-    for (let k = 0; k < 14; k++){ const a = R()*6.28, r = 20 + R()*18, x = Math.cos(a)*r, z = Math.sin(a)*r, y = 11 + R()*6; spots.push({x, y, z, s: 3 + R()*2.5, ry: R()*6.28});
+    for (let k = 0; k < 14; k++){ const a = R()*6.28, r = (opt.cr || 20) + R()*18, x = Math.cos(a)*r, z = Math.sin(a)*r, y = (opt.cy || 11) + R()*6; spots.push({x, y, z, s: 3 + R()*2.5, ry: R()*6.28});
       for (let j = 0; j < 6; j++){ const p = new T3.Mesh(puff, cm); const s = 1 + R()*1.2; p.scale.set(s*1.3, s*0.8, s); p.position.set(x + (j - 2.5)*1.2, y + Math.sin(j*1.3)*0.5, z + (R() - .5)); clouds.add(p); } }
     // storybook clouds (Tripo) swap in for the puffs once loaded, and drift with them
     propGLTF(T3, "cloud").then(gl => { const src = gl.scene; src.updateMatrixWorld(true); const bb = new T3.Box3().setFromObject(src), sz = bb.getSize(new T3.Vector3()), k = 1/Math.max(0.001, sz.x);
@@ -4838,10 +4838,11 @@ const MESHY_WIDE = {};   // wide models (spread wings): allow a wider fit so the
 // extra moves baked into a model (clip name -> button label), played by Meet's "More moves" button
 const XMOVES = [["bow","🙇 Bow"],["laugh_01","😂 Laugh"],["clap","👏 Clap"],["jump","🦘 Jump"],["flip","🤸 Flip"],["box_01","🥊 Boxing"],["dance_02","🕺 Dance 2"],["dance_04","💃 Dance 3"],["dance_05","🪩 Dance 4"],["dance_06","🎶 Dance 5"],["heart_pose","💖 Heart"],["swagger","😎 Swagger"]];
 const MESHY_X = Object.fromEntries("ACDFGHIJKMOPQRSTUWXYZ".split("").map(l => [l, XMOVES]));
+MESHY_X.L = [["snap","✂️ Claw snap"],["hat","🎩 Hat tip"],["tail","🦞 Tail flick"]]; MESHY_X.V = [["sway","🐍 Sway"],["hiss","💨 Hiss"],["rattle","🎶 Rattle"]];   // bent-mesh moves (no skeleton)
 // each AZoomal's own Special move (clip "sig" in its model) and the effect that goes with it
 const SIG = {A: {fx: "apples"}, D: {fx: "fire"}, C: {fx: "cards"},
   F: {fx: "🐟"}, G: {fx: "👀🍇"}, H: {fx: "💪🍖"}, I: {fx: "❄️🍧"}, J: {fx: "🌙🎵"}, K: {fx: "💥🥊"}, M: {fx: "✨🍌"}, O: {fx: "🍊"}, P: {fx: "🚀🥤"},
-  Q: {fx: "👑🪶"}, R: {fx: "🟥"}, S: {fx: "🐦"}, T: {fx: "⚡🌷"}, W: {fx: "🧶🐑"}, X: {fx: "❌🕶️"}, U: {fx: "☂️💧"}, Y: {fx: "🌀🫙"}, Z: {fx: "⭐🍪"}};
+  Q: {fx: "👑🪶"}, R: {fx: "🟥"}, S: {fx: "🐦"}, T: {fx: "⚡🌷"}, W: {fx: "🧶🐑"}, X: {fx: "❌🕶️"}, U: {fx: "☂️💧"}, Y: {fx: "🌀🫙"}, Z: {fx: "⭐🍪"}, L: {fx: "💰🪙"}, V: {fx: "🧪💚"}};
 const MESHY = Object.fromEntries("ACDEFGHIJKLMOPQRSTUVWXYZ".split("").map(l => [l, `/models/${l}.glb${TRIPO.includes(l) ? "?v=t6" : l === "Q" ? "?v=2" : ""}`]));
 const MESHY_CLIPS = {idle: "Idle", wave: "Wave_One_Hand", dance: "Joyful_Dance_with_Hand_Sway", special: "Victory_Cheer", walk: "Walking", run: "Running", win: "Win", lose: "Lose", power: "Power", party: "Party"};
 let GLTF_READY = null;
@@ -4904,6 +4905,40 @@ function gltfLoader(){
   return GLTF_READY || (GLTF_READY = Promise.all([one("/vendor/GLTFLoader.js"), one("/vendor/SkeletonUtils.js")]).catch(e => { GLTF_READY = null; throw e; }));
 }
 const MESHY_BUF = {};
+// Lucky and Vance have no skeleton, so their moves bend the mesh itself in the vertex shader.
+// uD: Lucky = (claw swing, hat tilt, hat lift, tail flick); Vance = (body sway, strike, tail rattle, coil ripple)
+const DEFORM_GLSL = {
+  L: `{ vec3 P = transformed;
+    float wc = smoothstep(0.42, 0.62, P.x)*smoothstep(-0.25, -0.05, P.y)*(1.0 - smoothstep(0.43, 0.48, P.y));
+    vec2 q = P.xy - vec2(0.45, 0.02); float a = uD.x*wc; P.xy = vec2(0.45, 0.02) + mat2(cos(a), sin(a), -sin(a), cos(a))*q;
+    float wh = smoothstep(0.64, 0.72, P.y);
+    vec2 r = P.zy - vec2(0.05, 0.68); float b = uD.y*wh; P.zy = vec2(0.05, 0.68) + mat2(cos(b), sin(b), -sin(b), cos(b))*r; P.y += uD.z*wh;
+    float wt = smoothstep(0.25, 0.6, -P.x)*smoothstep(0.38, 0.55, -P.y); P.y += uD.w*wt; P.z += uD.w*wt*0.4;
+    transformed = P; }`,
+  V: `{ vec3 P = transformed; float h = (P.y + 0.95)/1.9;
+    float w = pow(smoothstep(0.3, 1.0, h), 1.5);
+    P.x += uD.x*w; P.z += uD.y*w*w; P.y -= abs(uD.y)*w*w*0.18;
+    float wt = smoothstep(0.45, 0.7, -P.x)*smoothstep(0.12, 0.4, h); P.z += uD.z*wt; P.x += uD.z*wt*0.5;
+    float wc = 1.0 - smoothstep(0.0, 0.3, h); P.y += uD.w*sin(atan(P.z, P.x)*3.0 - uT*6.0)*wc;
+    transformed = P; }`};
+const bump = (t, a, b) => t <= a || t >= b ? 0 : Math.sin((t - a)/(b - a)*Math.PI);   // 0 → 1 → 0 between a and b
+const DEFORM_MOVES = {
+  L: {
+    idle: (t, mv) => [Math.sin(t*1.5)*0.05 + mv*Math.sin(t*7)*0.12, 0, 0, mv*Math.sin(t*7)*0.05],
+    wave: et => [Math.sin(et*7)*0.45*bump(et, 0, 2.2), 0, 0, 0],
+    snap: et => [(0.15 + 0.2*Math.sign(Math.sin(et*14)))*bump(et, 0, 2.2), 0, 0, 0],
+    hat: et => { const k = bump(et, 0.1, 2.1); return [0.25*k, -0.55*k, 0.12*k, 0]; },
+    tail: et => [0, 0, 0, Math.sin(et*11)*0.1*bump(et, 0, 2.2)],
+    dance: et => [Math.sin(et*6)*0.35, Math.sin(et*3)*0.2, Math.abs(Math.sin(et*6))*0.05, Math.sin(et*6 + 1)*0.08].map(v => v*bump(et, 0, 2.2)),
+    sig: et => { const k = bump(et, 0, 3.6), clamp = et > 0.8 && et < 3 ? 0.25 + 0.25*Math.sign(Math.sin(et*16)) : 0.1; return [clamp*k, -0.3*bump(et, 0.2, 1.2), 0.1*bump(et, 0.2, 1.2), Math.sin(et*9)*0.06*k]; }},
+  V: {
+    idle: (t, mv) => [Math.sin(t*1.2)*0.04 + mv*Math.sin(t*3.5)*0.1, 0, 0, 0.015 + mv*0.05],
+    wave: et => [Math.sin(et*4)*0.16*bump(et, 0, 2.2), 0, 0, 0.02],
+    sway: et => [Math.sin(et*3)*0.28*bump(et, 0, 2.2), 0, 0, 0.03],
+    hiss: et => [0, 0.32*(bump(et, 0.2, 0.7) + bump(et, 1.1, 1.6)), Math.sin(et*45)*0.04*bump(et, 0, 2.2), 0.02],
+    rattle: et => [Math.sin(et*2)*0.05, 0, Math.sin(et*48)*0.06*bump(et, 0, 2.2), 0.02],
+    dance: et => [Math.sin(et*5)*0.22, 0.08*Math.abs(Math.sin(et*5)), 0, 0.06].map(v => v*bump(et, 0, 2.2)),
+    sig: et => { const k = bump(et, 0, 3.6); return [Math.sin(et*3)*0.15*k, 0.38*(bump(et, 0.9, 1.4) + bump(et, 1.9, 2.4) + bump(et, 2.9, 3.4)), Math.sin(et*45)*0.05*k, 0.03 + 0.04*k]; }}};
 function meshyModel(T3, l, src){
   const url = src || MESHY[l];
   const g = new T3.Group(), body = new T3.Group(); g.add(body);
@@ -4917,6 +4952,9 @@ function meshyModel(T3, l, src){
       let gb = null; root.traverse(o => { if (o.isMesh && !gb){ o.geometry.computeBoundingBox(); gb = o.geometry.boundingBox; } });
       const k = gb ? Math.min(H/Math.max(0.01, gb.max.y - gb.min.y), ((!src && MESHY_WIDE[l]) || 3.1)/Math.max(0.01, gb.max.x - gb.min.x, gb.max.z - gb.min.z)) : H/1.7;   // wide ones (Easy E on all fours) are fitted by width   // skinned: use the bind-pose mesh size (the armature carries its own 0.01 scale)
       root.scale.set(k, k, k); root.position.y = gb ? -gb.min.y*k : 0; body.add(root); api.root = root; api.k = k;
+      if (DEFORM_GLSL[l] && !gl.animations.length){ api.def = {uD: {value: new T3.Vector4()}, uT: {value: 0}}; root.traverse(o => { if (o.isMesh && o.material){ const m = o.material = o.material.clone();
+        m.onBeforeCompile = sh => { sh.uniforms.uD = api.def.uD; sh.uniforms.uT = api.def.uT; sh.vertexShader = "uniform vec4 uD; uniform float uT;\n" + sh.vertexShader.replace("#include <begin_vertex>", "#include <begin_vertex>\n" + DEFORM_GLSL[l]); };
+        m.customProgramCacheKey = () => "deform" + l; } }); }
       mixer = new T3.AnimationMixer(root);
       Object.entries(MESHY_CLIPS).forEach(([key, name]) => { const c = gl.animations.find(a => a.name === name); if (c){ const a = mixer.clipAction(c); if (key !== "idle" && key !== "walk" && key !== "run"){ a.setLoop(T3.LoopOnce, 1); a.clampWhenFinished = true; } acts[key] = a; } });
       gl.animations.forEach(c => { if (!Object.values(MESHY_CLIPS).includes(c.name)){ const a = mixer.clipAction(c); a.setLoop(T3.LoopOnce, 1); a.clampWhenFinished = true; acts["x:" + c.name] = a; } });
@@ -4928,6 +4966,10 @@ function meshyModel(T3, l, src){
     if (!mixer) return;
     if (!Object.keys(acts).length){   // unrigged model (octopus, snake, lobster...): simple hop / sway / spin
       let y = Math.sin(t*2)*0.02 + mv*Math.abs(Math.sin(t*7))*0.12, rz = mv*Math.sin(t*7)*0.06, ry = 0; const e = api.emote;
+      if (api.def){ const D = DEFORM_MOVES[l], key = e && (e.k.startsWith("x:") ? e.k.slice(2) : e.k), et = e ? t - e.t0 : 0, f = e && D[key];
+        if (e && et > (key === "sig" ? 3.6 : 2.2)) api.emote = null;
+        api.def.uT.value = t; api.def.uD.value.fromArray(f && api.emote ? f(et) : D.idle(t, mv));
+        if (f && api.emote){ body.position.y = y*0.5 + (key === "dance" ? Math.abs(Math.sin(et*6))*0.08 : 0); body.rotation.set(0, key === "dance" ? Math.sin(et*3)*0.4 : 0, rz*0.5); return; } }
       if (e){ const et = t - e.t0; if (et > 2.2) api.emote = null;
         else if (e.k === "wave"){ y += Math.abs(Math.sin(et*6))*0.25*(1 - et/2.2); rz = Math.sin(et*9)*0.12; }
         else if (e.k === "lose"){ y -= Math.min(1, et*3)*0.06; rz = Math.sin(et*2)*0.05; body.rotation.x = 0.25; }
@@ -8775,11 +8817,11 @@ function explorerFly(pilot){
     {id:"throne", name:"The Rainbow Throne", x:50, y:50, e:"🏰", who:"Q", text:"Queen Quilla rules New Rainbow Land from the Rainbow Throne, with Security Shark and his seagulls on guard."},
     {id:"vowels", name:"Vowels Village", x:50, y:28, e:"🏡", who:"A", text:"Home of the Vowels: Apex, Easy E, Indy, Otto and Umbrellabird. Play fair, eat healthy, never cheat!"},
     {id:"mobster", name:"Mobster Crew HQ", x:20, y:36, e:"🃏", who:"C", text:"The Mobster Crew's shack. Clyde, Bonnie, Gotti, Hendrix and Lucky play cards here, always looking for a shortcut."},
-    {id:"beach", name:"Horde Beach", x:86, y:56, e:"🏖️", who:"Z", text:"The Horde's wild beach camp: Zachary, Dusky, Juice, Kingston and Magic Monkey."},
-    {id:"forest", name:"Stealth Squad Forest", x:28, y:76, e:"🌲", who:"F", text:"Deep in the forest hide the Stealth Squad: Frisk, Percy, Twinkle Toes, Vance and Wilber."},
-    {id:"jungle", name:"The Jungle", x:32, y:20, e:"🌴", who:"R", text:"Leg one of the relay ran right through the jungle. Referee Rhino kept a close eye on everyone!"},
-    {id:"frost", name:"Frost Lake", x:74, y:26, e:"❄️", who:"I", text:"Leg two of the relay went around icy Frost Lake. Brrr!"},
-    {id:"peaks", name:"Fire Peaks", x:72, y:78, e:"🌋", who:"H", text:"The relay's third leg climbed high into the glowing Fire Peaks. Hot hot hot!"},
+    {id:"beach", name:"Horde Beach", x:84, y:44, e:"🏖️", who:"Z", text:"The Horde's wild beach camp: Zachary, Dusky, Juice, Kingston and Magic Monkey."},
+    {id:"forest", name:"Stealth Squad Forest", x:30, y:72, e:"🌲", who:"F", text:"Deep in the forest hide the Stealth Squad: Frisk, Percy, Twinkle Toes, Vance and Wilber."},
+    {id:"jungle", name:"The Jungle", x:32, y:22, e:"🌴", who:"R", text:"Leg one of the relay ran right through the jungle. Referee Rhino kept a close eye on everyone!"},
+    {id:"frost", name:"Frost Lake", x:66, y:30, e:"❄️", who:"I", text:"Leg two of the relay went around icy Frost Lake. Brrr!"},
+    {id:"peaks", name:"Fire Peaks", x:68, y:72, e:"🌋", who:"H", text:"The relay's third leg climbed high into the glowing Fire Peaks. Hot hot hot!"},
     {id:"shadows", name:"The Shadows", x:50, y:94, e:"🕶️", who:"X", text:"Somewhere out here, the twins Xander and Yareli are plotting mischief…"}];
   const seen = new Set(S.explored || []);
   shell3D("New Rainbow Land Explorer", "Fly your old open-top plane over New Rainbow Land! Hold ◀︎ ▶︎ (or drag) to steer, and fly through the golden rings to visit each place. The arrow points to the nearest place you haven't seen.",
@@ -8789,9 +8831,11 @@ function explorerFly(pilot){
     const TAU = Math.PI*2, W = (x, y) => [(x - 50)*1.3, (y - 50)*1.3];
     // sea and island
     add(new T3.BoxGeometry(500, 0.2, 500), mat("#3FA9E0"), 0, -0.6, 0, false);
-    const isl = add(new T3.CylinderGeometry(70, 76, 1.2, 48), mat("#EED7A0"), 0, -0.3, 0, false); isl.receiveShadow = true;
-    add(new T3.CylinderGeometry(64, 68, 1.4, 48), mat("#7CC15A"), 0, -0.1, 0, false).receiveShadow = true;
-    kitSky(G, {mr: 120, mountains: false});
+    // island shaped like Louise's map: overlapping lumps, each with a sandy edge
+    const BLOBS = [[50,54,32],[30,36,21],[68,32,21],[30,70,22],[68,72,22],[84,44,13],[50,88,12]].map(([bx, by, r]) => [...W(bx, by), r*1.3]);
+    const onLand = (x, z, m = 0) => BLOBS.some(([bx, bz, r]) => Math.hypot(x - bx, z - bz) < r - m);
+    BLOBS.forEach(([bx, bz, r]) => { add(new T3.CylinderGeometry(r + 5, r + 7, 1.2, 40), mat("#EED7A0"), bx, -0.3, bz, false).receiveShadow = true; add(new T3.CylinderGeometry(r, r + 3, 1.4, 40), mat("#7CC15A"), bx, -0.1, bz, false).receiveShadow = true; });
+    kitSky(G, {mr: 120, mountains: false, cy: 30, cr: 30});   // clouds sit well above the plane so the view never whites out
     const tree = (x, z, s, c) => { add(new T3.CylinderGeometry(0.25*s, 0.35*s, 2*s, 6), mat("#7A5230"), x, s, z, true); add(new T3.ConeGeometry(1.2*s, 2.6*s, 8), mat(c || "#2E7D4F"), x, 3*s, z, true); };
     const palm = (x, z) => { add(new T3.CylinderGeometry(0.2, 0.3, 4, 6), mat("#8B5E3C"), x, 2, z, true); for (let f = 0; f < 5; f++){ const l = add(new T3.BoxGeometry(2.2, 0.08, 0.5), mat("#3E9B3A"), x + Math.cos(f*1.26)*0.9, 4, z + Math.sin(f*1.26)*0.9, true); l.rotation.y = -f*1.26; l.rotation.z = -0.35; } };
     const house = (x, z, c) => { add(new T3.BoxGeometry(2.4, 1.8, 2.4), mat("#F6EAD2"), x, 0.9, z, true); const r = add(new T3.ConeGeometry(2, 1.4, 4), mat(c), x, 2.5, z, true); r.rotation.y = Math.PI/4; };
@@ -8800,14 +8844,14 @@ function explorerFly(pilot){
     { const [x, z] = P.throne; kitCastle(G, x, 0, z, 1.6); }
     { const [x, z] = P.vowels; [[-3, -2], [3, -1], [0, 3], [-4, 3]].forEach(([a, b], i) => house(x + a, z + b, RB[i])); }
     { const [x, z] = P.mobster; add(new T3.BoxGeometry(5, 2.6, 4), mat("#8B5E3C"), x, 1.3, z, true); add(new T3.BoxGeometry(5.4, 0.3, 4.4), mat("#5A3A1A"), x, 2.7, z, true); const sg = add(new T3.BoxGeometry(2.6, 1, 0.1), mat("#C9992A"), x, 3.4, z + 2, false); }
-    { const [x, z] = P.beach; add(new T3.CylinderGeometry(9, 9, 0.1, 30), mat("#F2DDA4"), x, 0.62, z, false); [[-4, 2], [4, -3], [2, 4]].forEach(([a, b]) => palm(x + a, z + b)); [[-1, -2, "#E63946"], [3, 2, "#F08A24"]].forEach(([a, b, c]) => { const t = add(new T3.ConeGeometry(1.4, 1.8, 4), mat(c), x + a, 1.5, z + b, true); }); }
-    { const [x, z] = P.forest; for (let k = 0; k < 22; k++){ const a = Math.random()*TAU, r = Math.random()*9; tree(x + Math.cos(a)*r, z + Math.sin(a)*r, 0.9 + Math.random()*0.6); } }
-    { const [x, z] = P.jungle; for (let k = 0; k < 14; k++){ const a = Math.random()*TAU, r = 2 + Math.random()*7; palm(x + Math.cos(a)*r, z + Math.sin(a)*r); } }
-    { const [x, z] = P.frost; add(new T3.CylinderGeometry(8, 8, 0.15, 30), new T3.MeshLambertMaterial({color: "#BFE6F7", emissive: "#3A6E8A"}), x, 0.65, z, false); add(new T3.CylinderGeometry(10, 10, 0.1, 30), mat("#F4FAFF"), x, 0.6, z, false); for (let k = 0; k < 8; k++){ const a = k/8*TAU; tree(x + Math.cos(a)*11, z + Math.sin(a)*11, 1, "#DDEEF8"); } }
-    { const [x, z] = P.peaks; [[0, 0, 9], [-6, 4, 7], [5, 5, 6]].forEach(([a, b, h]) => { add(new T3.ConeGeometry(h*0.7, h, 8), mat("#8A8F9C"), x + a, h/2, z + b, true); add(new T3.ConeGeometry(h*0.25, h*0.35, 8), new T3.MeshBasicMaterial({color: "#FF7A1A"}), x + a, h*0.83, z + b, false); }); }
+    { const [x, z] = P.beach; [[0, 0, 9], [-2, -12, 7], [-3, 11, 7]].forEach(([a, b, r]) => add(new T3.CylinderGeometry(r, r, 0.1, 30), mat("#F2DDA4"), x + a, 0.62, z + b, false)); [[-4, 2], [4, -3], [2, 4]].forEach(([a, b]) => palm(x + a, z + b)); [[-1, -2, "#E63946"], [3, 2, "#F08A24"]].forEach(([a, b, c]) => { const t = add(new T3.ConeGeometry(1.4, 1.8, 4), mat(c), x + a, 1.5, z + b, true); }); }
+    { const [x, z] = P.forest; for (let k = 0; k < 48; k++){ const a = Math.random()*TAU, r = Math.random()*14; tree(x + Math.cos(a)*r, z + Math.sin(a)*r, 0.9 + Math.random()*0.6); } }
+    { const [x, z] = P.jungle; for (let k = 0; k < 22; k++){ const a = Math.random()*TAU, r = 2 + Math.random()*11; palm(x + Math.cos(a)*r, z + Math.sin(a)*r); } for (let k = 0; k < 12; k++){ const a = Math.random()*TAU, r = 3 + Math.random()*10; tree(x + Math.cos(a)*r, z + Math.sin(a)*r, 1.1, "#4FA83D"); } }
+    { const [x, z] = P.frost; add(new T3.CylinderGeometry(12, 12, 0.15, 36), new T3.MeshLambertMaterial({color: "#BFE6F7", emissive: "#3A6E8A"}), x, 0.65, z, false); add(new T3.CylinderGeometry(14.5, 14.5, 0.1, 36), mat("#F4FAFF"), x, 0.6, z, false); for (let k = 0; k < 9; k++){ const a = Math.random()*TAU, r = Math.random()*9, f = add(new T3.BoxGeometry(1.4 + Math.random()*1.6, 0.35, 1 + Math.random()*1.4), mat("#FFFFFF"), x + Math.cos(a)*r, 0.8, z + Math.sin(a)*r, false); f.rotation.y = Math.random()*TAU; } for (let k = 0; k < 10; k++){ const a = k/10*TAU; tree(x + Math.cos(a)*15.5, z + Math.sin(a)*15.5, 1, "#DDEEF8"); } }
+    { const [x, z] = P.peaks; [[0, -2, 12], [-7, 4, 9], [6, 5, 8], [-4, -9, 8], [8, -6, 7], [-10, -3, 6], [2, 9, 6]].forEach(([a, b, h]) => { add(new T3.ConeGeometry(h*0.7, h, 8), mat("#8A8F9C"), x + a, h/2, z + b, true); add(new T3.ConeGeometry(h*0.25, h*0.35, 8), new T3.MeshBasicMaterial({color: "#FF7A1A"}), x + a, h*0.83, z + b, false); }); [[-2, 6], [3, 1], [-6, -4]].forEach(([a, b]) => house(x + a, z + b, "#C0392B")); }
     { const cols = ["#E63946", "#F08A24", "#FFD166", "#4CAF50", "#3A86FF", "#8E5CC9"]; cols.forEach((c, i) => { const arc = new T3.Mesh(new T3.TorusGeometry(26 - i*1.6, 0.8, 8, 48, Math.PI), new T3.MeshBasicMaterial({color: c})); arc.position.set(6, 0, -60); scene.add(arc); }); }
     { const [x, z] = P.shadows; for (let k = 0; k < 7; k++){ const r = add(new T3.DodecahedronGeometry(1.2 + Math.random(), 0), mat("#3A3550"), x + (Math.random() - .5)*12, 0.8, z + (Math.random() - .5)*8, true); } const fog = add(new T3.SphereGeometry(7, 16, 10), new T3.MeshBasicMaterial({color: "#6A4C93", transparent: true, opacity: 0.18, depthWrite: false}), x, 2, z, false); fog.scale.y = 0.35; }
-    for (let k = 0; k < 40; k++){ const a = Math.random()*TAU, r = 20 + Math.random()*40, x = Math.cos(a)*r, z = Math.sin(a)*r; if (PLACES.some(p => Math.hypot(P[p.id][0] - x, P[p.id][1] - z) < 12)) continue; tree(x, z, 0.8 + Math.random()*0.5, Math.random() < .3 ? "#4FA83D" : "#2E7D4F"); }
+    for (let k = 0; k < 90; k++){ const x = (Math.random() - .5)*120, z = (Math.random() - .5)*120; if (!onLand(x, z, 3) || PLACES.some(p => Math.hypot(P[p.id][0] - x, P[p.id][1] - z) < 12)) continue; tree(x, z, 0.8 + Math.random()*0.5, Math.random() < .3 ? "#4FA83D" : "#2E7D4F"); }
     // golden rings to fly through, with the place's emoji floating above
     const emo = e => { const c = document.createElement("canvas"); c.width = c.height = 128; const x = c.getContext("2d"); x.font = "100px system-ui, 'Apple Color Emoji', sans-serif"; x.textAlign = "center"; x.textBaseline = "middle"; x.fillText(e, 64, 70); return new T3.SpriteMaterial({map: new T3.CanvasTexture(c), transparent: true}); };
     const rings = PLACES.map(p => { const [x, z] = P[p.id], g = new T3.Group(); g.position.set(x, 13, z); scene.add(g);
