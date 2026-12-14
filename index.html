@@ -2429,7 +2429,7 @@ function missing(){
       <div class="mcards" id="mmc"></div>
       <div class="row"><button class="btn ghost" id="hear">🔊 Hear it</button></div>
       <p class="feedback" id="fb" aria-live="polite"></p></div>`);
-  const host = (t, cb) => { $("mmb").textContent = t; speak(t, cb, {beast: "M"}); };
+  const host = (t, cb, shown) => { $("mmb").textContent = shown || t; speak(t, cb, {beast: "M"}); };   // shown: the bubble text with plain letters (the spoken text spells letters out for the voice)
   const letterTex = (T3, x) => { const c = document.createElement("canvas"); c.width = c.height = 128; const g = c.getContext("2d");
     let cc = col(x); const mv = /var\((--[^)]+)\)/.exec(cc); if (mv) cc = getComputedStyle(document.documentElement).getPropertyValue(mv[1]).trim() || "#6A4C93"; g.fillStyle = cc; g.fillRect(0, 0, 128, 128); g.strokeStyle = "rgba(255,255,255,.55)"; g.lineWidth = 8; g.strokeRect(6, 6, 116, 116);
     g.fillStyle = "#fff"; g.font = "900 84px Poppins, Arial Black, sans-serif"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(x.l, 64, 70); return new T3.CanvasTexture(c); };
@@ -2476,7 +2476,7 @@ function missing(){
     loop();
     S3.burst = (x, y, z) => { for (let i = 0; i < 40; i++){ const s = new T3.Mesh(new T3.SphereGeometry(0.05, 6, 4), new T3.MeshBasicMaterial({color: RB[i % 7], transparent: true})); s.position.set(x, y, z); s.userData.v = new T3.Vector3((Math.random() - .5)*0.12, 0.05 + Math.random()*0.08, (Math.random() - .5)*0.12); sc.add(s); sparks.push(s); } };
   }).catch(() => {});
-  const sayLine = () => `Which letter is under my hat? ${seq.map((x, i) => i === gap ? "what?" : SAY_NAMES[x.l]).join(", ")}`;
+  const sayLine = () => `Which letter is under my hat? ${seq.map((x, i) => i === gap ? "what?" : SAY_NAMES[x.l]).join(", ")}`, showLine = () => `Which letter is under my hat? ${seq.map((x, i) => i === gap ? "?" : x.l).join(", ")}`;
   const next = () => {
     if (round === ROUNDS) return finish("Magic Monkey's Missing Letters", score, ROUNDS, missing);
     round++; tries = 0; locked = false;
@@ -2486,18 +2486,18 @@ function missing(){
     $("mmr").textContent = `Trick ${round} of ${ROUNDS}`; $("fb").textContent = "";
     $("mmc").innerHTML = opts.map(o => `<button class="mcard" data-l="${o.l}"><span class="mcorner">${o.l}</span><b style="color:${col(o)}">${o.l}</b><span class="mcorner b">${o.l}</span></button>`).join("");
     build(); if (monkey) monkey.emote = {k: "wave", t0: performance.now()/1000};
-    host((round === 1 ? "Abracadabra! I've made a letter vanish! " : "Another trick! ") + sayLine());
+    const intro = round === 1 ? "Abracadabra! I've made a letter vanish! " : "Another trick! "; host(intro + sayLine(), null, intro + showLine());
     app.querySelectorAll(".mcard").forEach(el => el.onclick = () => {
       if (locked) return;
       if (el.dataset.l === b.l){ locked = true; if (tries === 0) score++; $("mmst").textContent = `⭐ ${score}`;
         app.querySelectorAll(".mcard").forEach(x => x.disabled = true); el.classList.add("right");
         hatTo = 1; if (monkey) monkey.emote = {k: "special", t0: performance.now()/1000};
         later(() => { if (S3 && S3.burst && blocks[gap]) S3.burst(blocks[gap].position.x, 1.2, blocks[gap].position.z); SFX.star && SFX.star(); }, 350);
-        $("fb").textContent = `✨ Ta-da! ${seq.map(x => x.l).join(" ")}`; host(`Ta-da! ${seq.map(x => SAY_NAMES[x.l]).join(", ")}!`, () => later(next, 800)); }
+        $("fb").textContent = `✨ Ta-da! ${seq.map(x => x.l).join(" ")}`; host(`Ta-da! ${seq.map(x => SAY_NAMES[x.l]).join(", ")}!`, () => later(next, 800), `Ta-da! ${seq.map(x => x.l).join(", ")}!`); }
       else { tries++; el.classList.add("poof"); el.disabled = true; wob = 0.25; if (monkey) monkey.emote = {k: "lose", t0: performance.now()/1000};
         $("fb").textContent = `That's ${el.dataset.l}. Try another card!`; host(rnd(["Whoops! Not that one!", "Puff! Try again!", "Nope, my hat says no!"])); } });
   };
-  $("hear").onclick = () => host(sayLine());
+  $("hear").onclick = () => host(sayLine(), null, showLine());
   next();
 }
 
