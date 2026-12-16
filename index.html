@@ -757,6 +757,7 @@ const T = {vowels:"--vowels",mobster:"--mobster",horde:"--horde",stealth:"--stea
 const TEAMNAME = {vowels:"Vowels",mobster:"Mobster Crew",horde:"The Horde",stealth:"Stealth Squad",
   authority:"New Rainbow Land Authority",outlaw:"Outlaw (no team)",place:"New Rainbow Land"};
 const TEAMS = {vowels:"AEIOU",mobster:"BCGHL",horde:"DJKMZ",stealth:"FPTVW"};
+const TEAM_BADGE = {vowels: "art/badge_vowels.webp", authority: "art/badge_authority.webp"};   // Louise's team crests (more to come)
 const BEASTS = [
   {l:"A",name:"Apex",animal:"alligator",team:"vowels",home:"Ace Avenue",boost:"Apples",e:"🍎",power:"Anvil Jaw"},
   {l:"B",name:"Bonnie",animal:"badger",team:"mobster",home:"Boom Borough",boost:"Barrels",e:"🛢️",power:"Blackout Bash"},
@@ -1185,7 +1186,7 @@ function home(){
 function pickTeam(then){
   render(`${header("Pick your team")}
     <div class="hub">${Object.keys(TEAMS).map(t=>`<button class="tile" style="--c:${tcol(t)}" data-t="${t}">
-      <span class="ic">${TEAMS[t].split("").join(" ")}</span><b>${TEAMNAME[t]}</b></button>`).join("")}</div>`);
+      ${TEAM_BADGE[t] ? `<img src="${TEAM_BADGE[t]}" alt="" style="width:72px;height:72px;object-fit:contain">` : `<span class="ic">${TEAMS[t].split("").join(" ")}</span>`}<b>${TEAMNAME[t]}</b></button>`).join("")}</div>`);
   app.querySelectorAll("[data-t]").forEach(el=>el.onclick=()=>{
     S.team = el.dataset.t; save(); speak(`Welcome to ${TEAMNAME[S.team]}!`);
     typeof then === "function" ? then() : home();
