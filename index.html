@@ -5840,7 +5840,7 @@ function hunt3dPlay(me, mi, opt){
     wr.insertAdjacentHTML("beforeend", `<button class="fsexit" data-go="games" aria-label="Back to games">‹</button><div class="joyv rest" id="joyv"><i></i></div>`);
     const fb = $("fb"); if (fb && window.MutationObserver){ const mo = new MutationObserver(() => { fb.classList.remove("fade"); void fb.offsetWidth; if (fb.textContent.trim() && !fb.querySelector("button")) fb.classList.add("fade"); }); mo.observe(fb, {childList: true, characterData: true, subtree: true}); CLEAN.push(() => mo.disconnect()); } } }
   start3D(() => { if (opt.daily) Math.random = seededRng("ab-daily-world-" + opt.daily);
-    const G = make3D({sky: opt.night ? ["#070B22", "#141C44", "#2A2F5E"] : MAP.sky, fog: [opt.night ? "#141C3A" : MAP.fog, opt.night ? 14 : MAP.id === "meadow" ? 34 : 26, opt.night ? 55 : MAP.id === "meadow" ? 115 : 80], seed: 29 + mi*13}), {T3, camera, add, mat, scene, renderer} = G;
+    const G = make3D({sky: opt.night ? ["#070B22", "#141C44", "#2A2F5E"] : MAP.sky, fog: [opt.night ? "#141C3A" : MAP.fog, opt.night ? 14 : MAP.id === "meadow" ? 34 : MAP.id === "castle" ? 45 : 26, opt.night ? 55 : MAP.id === "meadow" ? 115 : MAP.id === "castle" ? 150 : 80], seed: 29 + mi*13}), {T3, camera, add, mat, scene, renderer} = G;
     renderer.shadowMap.type = T3.PCFSoftShadowMap; G.sun.shadow.mapSize.set(2048, 2048);
     Object.assign(G.sun.shadow.camera, {left:-16, right:16, top:16, bottom:-16, near:1, far:70}); G.sun.intensity = 0.85; scene.add(new T3.AmbientLight(0xffffff, 0.05));
     { const host = $("g3d"); const fit = () => { const w = host.clientWidth, h = host.clientHeight; if (!w || !h) return; renderer.setSize(w, h); camera.aspect = w/h; camera.updateProjectionMatrix(); };
@@ -6252,11 +6252,9 @@ function hunt3dPlay(me, mi, opt){
       add(new T3.BoxGeometry(W*2 + 16, 0.1, W*2 + 16), new T3.MeshPhongMaterial({color: "#3FA9E0", shininess: 90}), 0, -0.4, 0, false);
       // outer walls, towers, gatehouse
       const wallM = mat("#D9D2E6"), crenM = mat("#C6BDD6"), cren = [];
-      [[0, -W, W*2, 1.2], [0, W, W*2, 1.2], [-W, 0, 1.2, W*2], [W, 0, 1.2, W*2]].forEach(([x, z, w, d]) => { add(new T3.BoxGeometry(w, 4, d), wallM, x, 2, z, false);
+      [[0, -W, W*2, 1.2], [0, W, W*2, 1.2], [-W, 0, 1.2, W*2], [W, 0, 1.2, W*2]].forEach(([x, z, w, d]) => {
         const n = Math.round(Math.max(w, d)/1.2); for (let k = 0; k < n; k++){ const t = (k + 0.5)/n - 0.5; cren.push({x: x + (w > d ? t*w : 0), y: 4.35, z: z + (d > w ? t*d : 0)}); } });
       kitInst(G, new T3.BoxGeometry(0.6, 0.7, 1.3), crenM, cren, false);
-      [[-W, -W], [W, -W], [-W, W], [W, W], [-W, 0], [W, 0]].forEach(([x, z], k) => { add(new T3.CylinderGeometry(2, 2.2, 7, 16), wallM, x, 3.5, z, true); add(new T3.ConeGeometry(2.4, 3, 16), mat(RB[k % 7]), x, 8.5, z, true); });
-      add(new T3.BoxGeometry(7, 6, 2.4), wallM, 0, 3, W, true); add(new T3.BoxGeometry(3.4, 3.4, 2.5), mat("#4A3A5A"), 0, 1.7, W, false);
       // ---------- the keep: walls with doorways ----------
       const K = {x0: -24, x1: 24, z0: -42, z1: -6}, WH = 2.3, WT = 0.6, kwall = mat("#E6E0EE"), ktrim = mat("#BFB6D0"), wallTops = [];
       const wall = (x1, z1, x2, z2, doors, h) => { h = h || WH; const horiz = z1 === z2, len = horiz ? x2 - x1 : z2 - z1, cuts = [];
@@ -6270,7 +6268,89 @@ function hunt3dPlay(me, mi, opt){
       wall(-8, K.z0, -8, K.z1, [-12, -24, -36]); wall(8, K.z0, 8, K.z1, [-12, -24, -36]);
       wall(K.x0, -18, K.x1, -18, [-16, 0, 16]); wall(K.x0, -30, K.x1, -30, [-16, 0, 16]);
       kitInst(G, new T3.BoxGeometry(1, 0.12, 1), ktrim, wallTops.map(w => ({x: w.x, y: w.y, z: w.z, sx: w.sx, sz: w.sz})), false);
-      [[K.x0, K.z0], [K.x1, K.z0], [K.x0, K.z1], [K.x1, K.z1]].forEach(([x, z], k) => { add(new T3.CylinderGeometry(1.6, 1.8, 9, 14), wallM, x, 4.5, z, true); add(new T3.ConeGeometry(2, 3, 14), mat(RB[(k + 3) % 7]), x, 10.5, z, true); circ(x, z, 1.8); });
+      // ---------- GRAND CASTLE: tall towers, a royal gatehouse and the palace behind the keep ----------
+      const stoneTex = cvsTex(256, 256, (g2) => { g2.fillStyle = "#EDE6F4"; g2.fillRect(0, 0, 256, 256);
+        for (let y = 0; y < 256; y += 32) for (let x = (y/32) % 2 ? -32 : 0; x < 256; x += 64){ const v = 226 + Math.random()*22 | 0; g2.fillStyle = `rgb(${v},${v - 6},${v + 8})`; g2.fillRect(x + 2, y + 2, 60, 28); }
+        g2.fillStyle = "rgba(150,140,175,.35)"; for (let y = 0; y < 256; y += 32) g2.fillRect(0, y, 256, 2); }, 1);
+      const stone = (rx, ry) => { const t = stoneTex.clone(); t.needsUpdate = true; t.wrapS = t.wrapT = T3.RepeatWrapping; t.repeat.set(rx, ry); return new T3.MeshLambertMaterial({map: t}); };
+      const halfDisc = () => new T3.CylinderGeometry(1, 1, 1, 16, 1, false, Math.PI/2, Math.PI).rotateX(Math.PI/2), gold = new T3.MeshLambertMaterial({color: "#E8B930", emissive: "#5A3C00"}), roofCols = ["#5B3A8E", "#3A5FBF", "#7B3FA0", "#2F4FA8"];
+      const crenL = [], winL = [], winTopL = [], frameL = [], flagL = [], poleL = [], knobL = [], bannerL = [], rodL = [];
+      const glassM = opt.night ? new T3.MeshBasicMaterial({color: "#FFD98A"}) : new T3.MeshLambertMaterial({color: "#ffffff"}), glassC = opt.night ? "#FFD98A" : "#33407A";
+      const flagOn = (x, y, z, k) => { poleL.push({x, y: y + 0.9, z}); knobL.push({x, y: y + 1.85, z}); flagL.push({x: x + 0.55, y: y + 1.5, z, c: RB[k % 7]}); };
+      const tower = (x, z, r, h, k, roofH) => { const circum = TAU*r;
+        add(new T3.CylinderGeometry(r, r*1.08, h, 20), stone(Math.max(2, Math.round(circum/4)), Math.round(h/4)), x, h/2, z, true);
+        add(new T3.CylinderGeometry(r*1.2, r*1.05, 0.9, 20), mat("#D8CFE6"), x, h - 0.45, z, true);
+        const n = Math.round(TAU*r*1.2/1.1); for (let i = 0; i < n; i += 1){ if (i % 2) continue; const a = i/n*TAU; crenL.push({x: x + Math.cos(a)*r*1.14, y: h + 0.3, z: z + Math.sin(a)*r*1.14, ry: -a, sx: 0.35, sy: 0.6, sz: 0.75}); }
+        roofH = roofH || r*2.6; add(new T3.ConeGeometry(r*1.06, roofH, 20), mat(roofCols[k % 4]), x, h + roofH/2, z, true);
+        add(new T3.CylinderGeometry(r*1.07, r*1.07, 0.18, 20), gold, x, h + 0.1, z, false);
+        flagOn(x, h + roofH, z, k);
+        for (let row = 0; row < Math.floor(h/4.5); row++) for (let q = 0; q < 4; q++){ const a = q*Math.PI/2 + row*0.6 + 0.3, wy = 2.8 + row*4.2; if (wy > h - 2) continue;
+          winL.push({x: x + Math.cos(a)*(r*1.04 + 0.02), y: wy, z: z + Math.sin(a)*(r*1.04 + 0.02), ry: Math.PI/2 - a, sx: 0.55, sy: 1, sz: 0.08, c: glassC});
+          winTopL.push({x: x + Math.cos(a)*(r*1.04 + 0.02), y: wy + 0.5, z: z + Math.sin(a)*(r*1.04 + 0.02), ry: Math.PI/2 - a, sx: 0.275, sy: 0.275, sz: 0.08, c: glassC}); } };
+      const crest = cvsTex(256, 300, (g2) => { g2.clearRect(0, 0, 256, 300); g2.beginPath(); g2.moveTo(18, 14); g2.lineTo(238, 14); g2.lineTo(238, 150); g2.quadraticCurveTo(238, 250, 128, 292); g2.quadraticCurveTo(18, 250, 18, 150); g2.closePath();
+          g2.save(); g2.clip(); RB.forEach((c, i) => { g2.fillStyle = c; g2.fillRect(18 + i*32, 0, 33, 300); }); g2.restore(); g2.lineWidth = 14; g2.strokeStyle = "#E8B930"; g2.stroke();
+          g2.fillStyle = "#fff"; g2.strokeStyle = "#5B3A8E"; g2.lineWidth = 10; g2.font = "bold 150px Georgia, serif"; g2.textAlign = "center"; g2.textBaseline = "middle"; g2.strokeText("Q", 128, 165); g2.fillText("Q", 128, 165); });
+      // outer wall: stone, with royal banners on the inside
+      const owall = stone(18, 1);
+      [[0, -W, W*2, 1.2], [0, W, W*2, 1.2], [-W, 0, 1.2, W*2], [W, 0, 1.2, W*2]].forEach(([x, z, w, d]) => add(new T3.BoxGeometry(w, 4, d), owall, x, 2, z, false));
+      for (let t = -W + 8; t <= W - 8; t += 8){ [[t, -W + 0.68, 0], [-W + 0.68, t, Math.PI/2], [W - 0.68, t, -Math.PI/2], [t, W - 0.68, Math.PI]].forEach(([x, z, ry], k) => {
+        if (Math.abs(z - W + 0.68) < 0.1 && Math.abs(x) < 10) return; const c = (Math.round(t/8) + k) % 2 ? "#5B3A8E" : RB[((Math.round(t/8) + 3*k) % 7 + 7) % 7];
+        bannerL.push({x, y: 2.1, z, ry, sx: 1.1, sy: 2.6, sz: 0.06, c}); rodL.push({x, y: 3.45, z, ry, sx: 1.4, sy: 0.08, sz: 0.1}); }); }
+      // towers all round the walls
+      [[-W, -W, 3.2, 13], [W, -W, 3.2, 13], [-W, W, 3.2, 13], [W, W, 3.2, 13], [-W, 0, 2.6, 11], [W, 0, 2.6, 11], [-W, -W/2, 2.2, 9], [W, -W/2, 2.2, 9], [-W, W/2, 2.2, 9], [W, W/2, 2.2, 9], [-W/2, -W, 2.2, 9], [W/2, -W, 2.2, 9], [-W/2, W, 2.2, 9], [W/2, W, 2.2, 9]]
+        .forEach(([x, z, r, h], k) => { tower(x, z, r, h, k); circ(x, z, r + 0.3); });
+      // the royal gatehouse: twin towers, an arched gate with a portcullis, the Queen's crest and a drawbridge
+      { const gz = W; add(new T3.BoxGeometry(11, 10, 5), stone(3, 3), 0, 5, gz, true); box(0, gz - 1, 11, 3);
+        for (let x = -5; x <= 5; x += 1.1) crenL.push({x, y: 10.3, z: gz - 2.3, ry: 0, sx: 0.6, sy: 0.6, sz: 0.4}), crenL.push({x, y: 10.3, z: gz + 2.3, ry: 0, sx: 0.6, sy: 0.6, sz: 0.4});
+        const dark = mat("#2A2238"); add(new T3.BoxGeometry(4.2, 5.4, 5.2), dark, 0, 2.7, gz, false); const arch = add(new T3.CylinderGeometry(2.1, 2.1, 5.2, 24), dark, 0, 5.4, gz, false); arch.rotation.x = Math.PI/2;
+        const archT = add(new T3.TorusGeometry(2.25, 0.18, 8, 28, Math.PI), gold, 0, 5.4, gz - 2.62, false); [-2.25, 2.25].forEach(x => add(new T3.BoxGeometry(0.36, 5.4, 0.36), gold, x, 2.7, gz - 2.62, false));
+        const bars = []; for (let x = -1.8; x <= 1.81; x += 0.45) bars.push({x, y: 4.7, z: gz - 2.4, sx: 0.12, sy: 4.4, sz: 0.12}); for (let y = 3; y <= 6.6; y += 0.9) bars.push({x: 0, y, z: gz - 2.4, sx: 4, sy: 0.1, sz: 0.1});
+        kitInst(G, new T3.BoxGeometry(1, 1, 1), mat("#3C3946"), bars, false);
+
+        [gz - 2.56, gz + 2.56].forEach((cz, s) => { const cm = add(new T3.PlaneGeometry(2.2, 2.6), new T3.MeshLambertMaterial({map: crest, transparent: true}), 0, 8.6, cz, false); if (!s) cm.rotation.y = Math.PI;
+          const cr = add(new T3.CylinderGeometry(0.55, 0.45, 0.45, 5), gold, 0, 10.15, cz + (s ? 0.25 : -0.25), false); });
+        [-3.6, 3.6].forEach(x => [gz - 2.56, gz + 2.56].forEach((cz, s) => { bannerL.push({x, y: 5.2, z: cz + (s ? 0.04 : -0.04), sx: 1.4, sy: 5.6, sz: 0.06, c: "#5B3A8E"}); bannerL.push({x, y: 5.2, z: cz + (s ? 0.07 : -0.07), sx: 0.3, sy: 5.2, sz: 0.04, c: "#E8B930"}); rodL.push({x, y: 8.05, z: cz + (s ? 0.06 : -0.06), sx: 1.8, sy: 0.1, sz: 0.1}); }));
+        [-7, 7].forEach((x, k) => { tower(x, gz, 3.4, 15, k + 1, 9); circ(x, gz, 3.7); });
+        add(new T3.BoxGeometry(4.2, 0.3, 9), mat("#8D5B3C"), 0, -0.2, gz + 7, false); [-2.2, 2.2].forEach(x => { const ch = add(new T3.CylinderGeometry(0.06, 0.06, 9.5, 6), mat("#3C3946"), x, 3.6, gz + 5.6, false); ch.rotation.x = -0.95; }); }
+      // the Queen's palace rising behind the keep
+      { const pz = -53, fz = -49.5;
+        add(new T3.BoxGeometry(30, 9, 7), stone(8, 2.4), 0, 4.5, pz, true); add(new T3.BoxGeometry(30.4, 0.4, 7.4), mat("#D8CFE6"), 0, 9.1, pz, false);
+        add(new T3.BoxGeometry(20, 5, 5), stone(5, 1.3), 0, 11.5, pz - 0.5, true); add(new T3.BoxGeometry(20.4, 0.35, 5.4), mat("#D8CFE6"), 0, 14.1, pz - 0.5, false);
+        for (let x = -14.6; x <= 14.6; x += 1.15) crenL.push({x, y: 9.6, z: fz + 0.15, ry: 0, sx: 0.6, sy: 0.7, sz: 0.4});
+        for (let x = -9.6; x <= 9.6; x += 1.15) crenL.push({x, y: 14.6, z: fz - 0.85, ry: 0, sx: 0.6, sy: 0.7, sz: 0.4});
+        add(new T3.BoxGeometry(30.2, 0.25, 0.3), gold, 0, 7.9, fz - 0.02, false); add(new T3.BoxGeometry(20.2, 0.22, 0.3), gold, 0, 13.4, fz - 1.02, false);
+        const win = (x, y, z, w, h) => { frameL.push({x, y, z: z + 0.02, sx: w + 0.3, sy: h + 0.25, sz: 0.06}); frameL.push({x, y: y + h/2, z: z + 0.02, sx: (w + 0.3)/2, sy: (w + 0.3)/2, sz: 0.06, cyl: 1});
+          winL.push({x, y, z: z + 0.07, ry: 0, sx: w, sy: h, sz: 0.06, c: glassC}); winTopL.push({x, y: y + h/2, z: z + 0.07, sx: w/2, sy: w/2, sz: 0.06, c: glassC}); };
+        [-13, -10, -7, -4, 4, 7, 10, 13].forEach(x => { win(x, 3.2, fz, 1.1, 2.4); win(x, 6.6, fz, 0.9, 1.4); });
+        [-8, -5, -2, 2, 5, 8].forEach(x => { if (Math.abs(x) > 2) win(x, 11.4, fz - 1, 0.8, 1.4); });
+        // the great doors, steps and a balcony
+        add(new T3.BoxGeometry(3.4, 4.6, 0.3), gold, 0, 2.3, fz + 0.05, false); add(new T3.BoxGeometry(2.9, 4.3, 0.3), mat("#7A4A2A"), 0, 2.15, fz + 0.12, false);
+        add(halfDisc(), gold, 0, 4.6, fz + 0.05, false).scale.set(1.7, 1.7, 0.3); add(halfDisc(), mat("#7A4A2A"), 0, 4.3, fz + 0.12, false).scale.set(1.45, 1.45, 0.3);
+        [0, 1, 2].forEach(s => add(new T3.BoxGeometry(6 - s*1.2, 0.2, 1.1), mat("#D8CFE6"), 0, 0.1 + s*0.2, fz + 1.7 - s*0.5, false));
+        add(new T3.BoxGeometry(6, 0.3, 1.4), mat("#D8CFE6"), 0, 7.2, fz + 0.7, false); for (let x = -2.8; x <= 2.81; x += 0.4) crenL.push({x, y: 7.65, z: fz + 1.3, ry: 0, sx: 0.08, sy: 0.6, sz: 0.08}); add(new T3.BoxGeometry(6, 0.1, 0.12), gold, 0, 7.95, fz + 1.35, false);
+        add(new T3.PlaneGeometry(2.3, 2.7), new T3.MeshLambertMaterial({map: crest, transparent: true}), 0, 11.5, fz - 0.94, false);
+        // rose window on the upper storey
+        const rose = cvsTex(256, 256, (g2) => { g2.fillStyle = "#E8B930"; g2.beginPath(); g2.arc(128, 128, 126, 0, TAU); g2.fill(); RB.forEach((c, i) => { g2.fillStyle = c; g2.beginPath(); g2.moveTo(128, 128); g2.arc(128, 128, 112, i/7*TAU, (i + 1)/7*TAU); g2.fill(); });
+          g2.strokeStyle = "#E8B930"; g2.lineWidth = 8; for (let i = 0; i < 7; i++){ const a = i/7*TAU; g2.beginPath(); g2.moveTo(128, 128); g2.lineTo(128 + Math.cos(a)*112, 128 + Math.sin(a)*112); g2.stroke(); } g2.fillStyle = "#fff"; g2.beginPath(); g2.arc(128, 128, 26, 0, TAU); g2.fill(); });
+        [-6.2, 6.2].forEach(x => add(new T3.CircleGeometry(1.25, 28), opt.night ? new T3.MeshBasicMaterial({map: rose}) : new T3.MeshLambertMaterial({map: rose, emissive: "#222222"}), x, 11.6, fz - 0.94, false));
+        // spires: a great central tower, two tall towers and corner turrets
+        tower(0, pz - 1.5, 3.6, 25, 0, 12); tower(-10.5, pz - 0.5, 2.6, 19, 1, 8); tower(10.5, pz - 0.5, 2.6, 19, 2, 8);
+        tower(-15.6, fz - 0.6, 2.4, 14, 3, 7); tower(15.6, fz - 0.6, 2.4, 14, 1, 7); tower(-6.5, pz - 2.5, 1.6, 17, 2, 5); tower(6.5, pz - 2.5, 1.6, 17, 3, 5);
+        { const rc = add(new T3.CircleGeometry(1.9, 28), opt.night ? new T3.MeshBasicMaterial({map: rose}) : new T3.MeshLambertMaterial({map: rose, emissive: "#222222"}), 0, 19.5, pz - 1.5 + 3.66, false); }
+        box(0, pz, 33, 9); circ(-15.6, fz - 0.6, 2.7); circ(15.6, fz - 0.6, 2.7); lm("the Queen's palace", 0, fz + 3); }
+      // the keep: tall corner towers and a grand entrance
+      [[K.x0, K.z0], [K.x1, K.z0], [K.x0, K.z1], [K.x1, K.z1]].forEach(([x, z], k) => { tower(x, z, 2.3, 14, k + 2, 7); circ(x, z, 2.5); });
+      { const ez = K.z1 + 0.6; [-2.4, 2.4].forEach(x => { add(new T3.CylinderGeometry(0.4, 0.45, 4.4, 14), mat("#F6F1FA"), x, 2.2, ez + 0.6, true); add(new T3.BoxGeometry(1.1, 0.3, 1.1), gold, x, 4.5, ez + 0.6, false); circ(x, ez + 0.6, 0.55); });
+        add(new T3.BoxGeometry(6.2, 0.7, 1.6), stone(2, 0.3), 0, 5, ez + 0.4, true); add(new T3.BoxGeometry(6.4, 0.15, 1.7), gold, 0, 5.4, ez + 0.4, false);
+        const ped = add(new T3.CylinderGeometry(3.2, 3.2, 1.5, 3, 1), stone(2, 0.4), 0, 6.15, ez + 0.4, true); ped.rotation.x = Math.PI/2; ped.rotation.z = Math.PI/2; ped.scale.set(1, 1, 0.45);
+        const cm = add(new T3.PlaneGeometry(1.2, 1.4), new T3.MeshLambertMaterial({map: crest, transparent: true}), 0, 6.3, ez + 1.2, false);
+        add(new T3.BoxGeometry(2.4, 0.04, 4), mat("#8A1C2B"), 0, 0.05, ez + 2.2, false); }
+      kitInst(G, new T3.BoxGeometry(1, 1, 1), mat("#E2DAEE"), crenL, true);
+      kitInst(G, new T3.BoxGeometry(1, 1, 1), glassM, winL, false); kitInst(G, halfDisc(), glassM, winTopL, false);
+      kitInst(G, new T3.BoxGeometry(1, 1, 1), gold, frameL.filter(f => !f.cyl), false); kitInst(G, halfDisc(), gold, frameL.filter(f => f.cyl), false);
+      kitInst(G, new T3.BoxGeometry(1, 1, 1), new T3.MeshLambertMaterial({color: "#ffffff", side: T3.DoubleSide}), bannerL, false); kitInst(G, new T3.BoxGeometry(1, 1, 1), gold, rodL, false);
+      kitInst(G, new T3.CylinderGeometry(0.05, 0.05, 1.8, 6), mat("#8A7A5A"), poleL, false); kitInst(G, new T3.SphereGeometry(0.16, 10, 8), gold, knobL, false);
+      const flagM = new T3.MeshLambertMaterial({color: "#ffffff", side: T3.DoubleSide}); kitInst(G, new T3.BoxGeometry(1.1, 0.65, 0.04), flagM, flagL, false);
       // room floors and names
       const ROOMS = [
         {n: "the Entrance Hall", x: 0, z: -12, f: "#B23A48"}, {n: "the Kitchen", x: -16, z: -12, f: "#D9C49A"}, {n: "the Library", x: 16, z: -12, f: "#3A5A8A"},
